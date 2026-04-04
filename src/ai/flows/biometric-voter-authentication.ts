@@ -47,7 +47,7 @@ const biometricMatchPrompt = ai.definePrompt({
       reason: z.string().describe("Explanation if liveness or matching fails."),
     }),
   },
-  model: 'googleai/gemini-2.5-flash',
+  model: 'googleai/gemini-1.5-flash',
   prompt: `You are a highly advanced biometric security agent. You are provided with a live camera capture and a detailed description of a registered voter's facial features.
 
 Task:
@@ -70,39 +70,56 @@ const biometricVoterAuthenticationFlow = ai.defineFlow(
     outputSchema: BiometricVoterAuthenticationOutputSchema,
   },
   async (input) => {
-    const result = await biometricMatchPrompt({ 
-      liveFaceDataUri: input.liveFaceDataUri,
-      storedFaceDescription: input.storedFaceDescription
-    });
+    try {
+      const result = await biometricMatchPrompt({ 
+        liveFaceDataUri: input.liveFaceDataUri,
+        storedFaceDescription: input.storedFaceDescription
+      });
 
-    const output = result.output;
+      const output = result.output;
 
-    if (!output) {
+      if (!output) {
+        return {
+          isAuthenticated: false,
+          message: "Failed to process the biometric verification. Please try again.",
+        };
+      }
+
+      if (!output.isLive) {
+        return {
+          isAuthenticated: false,
+          message: output.reason || "Liveness detection failed. Spoof attempt detected.",
+        };
+      }
+
+      if (!output.isMatch) {
+        return {
+          isAuthenticated: false,
+          message: "Identity verification failed. Your face does not match our records.",
+        };
+      }
+
+      // Authentication successful
+      return {
+        isAuthenticated: true,
+        message: "Biometric authentication successful.",
+      };
+    } catch (error: any) {
+      console.error('Biometric Auth Error:', error);
+      
+      // Handle Quota Exhaustion (429) specifically
+      if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+        return {
+          isAuthenticated: false,
+          message: "The verification system is currently busy. Please wait 10 seconds and try again.",
+        };
+      }
+
       return {
         isAuthenticated: false,
-        message: "Failed to process the biometric verification. Please try again.",
+        message: `System Error: ${error.message || 'Verification engine failed.'}`,
       };
     }
-
-    if (!output.isLive) {
-      return {
-        isAuthenticated: false,
-        message: output.reason || "Liveness detection failed. Spoof attempt detected.",
-      };
-    }
-
-    if (!output.isMatch) {
-      return {
-        isAuthenticated: false,
-        message: "Identity verification failed. Your face does not match our records.",
-      };
-    }
-
-    // Authentication successful
-    return {
-      isAuthenticated: true,
-      message: "Biometric authentication successful.",
-    };
   }
 );
 

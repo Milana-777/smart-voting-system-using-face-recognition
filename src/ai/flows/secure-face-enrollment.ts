@@ -47,7 +47,7 @@ const secureFaceEnrollmentPrompt = ai.definePrompt({
   name: 'secureFaceEnrollmentPrompt',
   input: { schema: SecureFaceEnrollmentInputSchema },
   output: { schema: SecureFaceEnrollmentOutputSchema },
-  model: 'googleai/gemini-2.5-flash', 
+  model: 'googleai/gemini-1.5-flash', 
   prompt: `You are an expert in biometric security. Analyze the provided image.
 
 1. **Liveness Check**: Ensure the image is a live person (not a photo of a photo/screen).
@@ -107,6 +107,17 @@ const secureFaceEnrollmentFlow = ai.defineFlow(
       };
     } catch (error: any) {
       console.error('Enrollment Flow Error:', error);
+
+      // Handle Quota Exhaustion (429) specifically
+      if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+        return {
+          isLive: false,
+          isDuplicate: false,
+          enrollmentStatus: 'failure',
+          message: "Biometric servers are currently busy. Please wait a few seconds and try again.",
+        };
+      }
+
       return {
         isLive: false,
         isDuplicate: false,
