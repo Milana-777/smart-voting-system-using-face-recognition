@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -25,31 +26,69 @@ export default function RegisterPage() {
   const [step, setStep] = useState(1);
   const [otp, setOtp] = useState("");
 
+  const handleAadhaarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 12);
+    setFormData({ ...formData, aadhaar: value });
+  };
+
+  const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    setFormData({ ...formData, mobile: value });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (formData.aadhaar.length !== 12) {
-      toast({ title: "Invalid Aadhaar", description: "Aadhaar number must be exactly 12 digits.", variant: "destructive" });
+      toast({ 
+        title: "Invalid Aadhaar", 
+        description: "Aadhaar number must be exactly 12 digits.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    if (formData.mobile.length !== 10) {
+      toast({ 
+        title: "Invalid Mobile", 
+        description: "Mobile number must be exactly 10 digits.", 
+        variant: "destructive" 
+      });
       return;
     }
     
     if (getUserByAadhaar(formData.aadhaar)) {
-      toast({ title: "Duplicate Entry", description: "This Aadhaar number is already registered.", variant: "destructive" });
+      toast({ 
+        title: "Duplicate Entry", 
+        description: "This Aadhaar number is already registered.", 
+        variant: "destructive" 
+      });
       return;
     }
 
     // Simulate sending OTP
     setStep(2);
-    toast({ title: "OTP Sent", description: "Use 123456 to verify your mobile number." });
+    toast({ 
+      title: "OTP Sent", 
+      description: "Verification code sent to your mobile. Use 123456." 
+    });
   };
 
   const handleVerifyOtp = () => {
     if (otp === "123456") {
-      // Store temp data in session storage to pass to face enrollment
-      sessionStorage.setItem("pending_reg", JSON.stringify(formData));
-      router.push("/register/face");
+      try {
+        sessionStorage.setItem("pending_reg", JSON.stringify(formData));
+        router.push("/register/face");
+      } catch (error) {
+        console.error("Storage error:", error);
+        toast({ title: "Error", description: "Failed to save registration data.", variant: "destructive" });
+      }
     } else {
-      toast({ title: "Invalid OTP", description: "The OTP entered is incorrect.", variant: "destructive" });
+      toast({ 
+        title: "Invalid OTP", 
+        description: "The OTP entered is incorrect. Please try again.", 
+        variant: "destructive" 
+      });
     }
   };
 
@@ -73,16 +112,14 @@ export default function RegisterPage() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="name">Full Name</Label>
-                  <div className="relative">
-                    <Input 
-                      id="name" 
-                      placeholder="As per Aadhaar" 
-                      className="h-12" 
-                      required 
-                      value={formData.name}
-                      onChange={e => setFormData({...formData, name: e.target.value})}
-                    />
-                  </div>
+                  <Input 
+                    id="name" 
+                    placeholder="As per Aadhaar" 
+                    className="h-12" 
+                    required 
+                    value={formData.name}
+                    onChange={e => setFormData({...formData, name: e.target.value})}
+                  />
                 </div>
                 
                 <div className="space-y-2">
@@ -96,7 +133,7 @@ export default function RegisterPage() {
                       className="h-12 pl-10" 
                       required 
                       value={formData.mobile}
-                      onChange={e => setFormData({...formData, mobile: e.target.value})}
+                      onChange={handleMobileChange}
                     />
                   </div>
                 </div>
@@ -109,10 +146,9 @@ export default function RegisterPage() {
                       id="aadhaar" 
                       placeholder="12-digit number" 
                       className="h-12 pl-10" 
-                      maxLength={12}
                       required 
                       value={formData.aadhaar}
-                      onChange={e => setFormData({...formData, aadhaar: e.target.value})}
+                      onChange={handleAadhaarChange}
                     />
                   </div>
                 </div>
@@ -132,7 +168,7 @@ export default function RegisterPage() {
                     className="h-14 text-center text-2xl tracking-[1em] font-bold" 
                     maxLength={6}
                     value={otp}
-                    onChange={e => setOtp(e.target.value)}
+                    onChange={e => setOtp(e.target.value.replace(/\D/g, ""))}
                   />
                   <p className="text-sm text-center text-muted-foreground">OTP sent to +91 {formData.mobile}</p>
                 </div>
