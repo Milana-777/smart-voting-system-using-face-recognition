@@ -1,3 +1,4 @@
+
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
@@ -15,6 +16,7 @@ export interface Vote {
   id: string;
   userId: string;
   party: string;
+  timestamp: string;
 }
 
 interface VotingStore {
@@ -61,6 +63,7 @@ export const useVotingStore = create<VotingStore>()(
           id: Math.random().toString(36).substring(7),
           userId,
           party,
+          timestamp: new Date().toISOString(),
         };
         set((state) => ({ votes: [...state.votes, newVote] }));
       },

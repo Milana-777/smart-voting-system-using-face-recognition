@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file implements the Genkit flow for secure face enrollment with liveness detection
@@ -24,8 +25,6 @@ export type SecureFaceEnrollmentInput = z.infer<typeof SecureFaceEnrollmentInput
 const SecureFaceEnrollmentOutputSchema = z.object({
   isLive: z.boolean().describe('True if the system detects a live person, false otherwise.'),
   isDuplicate: z.boolean().describe('True if this face matches an existing record in the system.'),
-  multipleFacesDetected:
-    z.boolean().optional().describe('True if multiple faces were detected in the image.'),
   faceEncodingDescription:
     z.string()
       .optional()
@@ -36,12 +35,6 @@ const SecureFaceEnrollmentOutputSchema = z.object({
   message: z.string().describe('A message detailing the outcome.'),
 });
 export type SecureFaceEnrollmentOutput = z.infer<typeof SecureFaceEnrollmentOutputSchema>;
-
-export async function secureFaceEnrollment(
-  input: SecureFaceEnrollmentInput
-): Promise<SecureFaceEnrollmentOutput> {
-  return secureFaceEnrollmentFlow(input);
-}
 
 const secureFaceEnrollmentPrompt = ai.definePrompt({
   name: 'secureFaceEnrollmentPrompt',
@@ -55,7 +48,7 @@ const secureFaceEnrollmentPrompt = ai.definePrompt({
 3. **Face Encoding**: Generate a highly detailed textual description of facial features (eye distance, nose shape, jawline, specific markers).
 4. **Uniqueness Check**: Compare the person in the current image with the provided list of "Existing Encodings". 
    - If the person in the image matches any description in the list, set 'isDuplicate' to true.
-   - Be precise; small changes in lighting or expression should still be recognized as the same person.
+   - Be precise; the same person must be flagged as a duplicate.
 
 Existing Encodings:
 {{#each existingEncodings}}
@@ -66,64 +59,55 @@ User's Aadhaar: {{{aadhaarNumber}}}
 Face Image: {{media url=faceImageDataUri}}`,
 });
 
-const secureFaceEnrollmentFlow = ai.defineFlow(
-  {
-    name: 'secureFaceEnrollmentFlow',
-    inputSchema: SecureFaceEnrollmentInputSchema,
-    outputSchema: SecureFaceEnrollmentOutputSchema,
-  },
-  async (input) => {
-    try {
-      const { output } = await secureFaceEnrollmentPrompt(input);
-      if (!output) {
-        return {
-          isLive: false,
-          isDuplicate: false,
-          enrollmentStatus: 'failure',
-          message: 'Biometric engine returned no data.',
-        };
-      }
-      
-      if (output.isDuplicate) {
-        return {
-          ...output,
-          enrollmentStatus: 'failure',
-          message: 'Duplicate biometric detected. This face is already registered under a different ID.',
-        };
-      }
-
-      if (!output.isLive) {
-        return {
-          ...output,
-          enrollmentStatus: 'failure',
-          message: output.message || 'Liveness check failed.',
-        };
-      }
-
-      return {
-        ...output,
-        enrollmentStatus: output.faceEncodingDescription ? 'success' : 'failure',
-        message: output.faceEncodingDescription ? 'Enrollment successful.' : 'Could not generate biometric profile.',
-      };
-    } catch (error: any) {
-      console.error('Enrollment Flow Error:', error);
-
-      // Handle Quota Exhaustion (429) specifically
-      if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
-        return {
-          isLive: false,
-          isDuplicate: false,
-          enrollmentStatus: 'failure',
-          message: "Biometric servers are currently busy. Please wait a few seconds and try again.",
-        };
-      }
-
+export async function secureFaceEnrollment(
+  input: SecureFaceEnrollmentInput
+): Promise<SecureFaceEnrollmentOutput> {
+  try {
+    const { output } = await secureFaceEnrollmentPrompt(input);
+    if (!output) {
       return {
         isLive: false,
         isDuplicate: false,
         enrollmentStatus: 'failure',
-        message: `System Error: ${error.message || 'Unknown error'}`,
+        message: 'Biometric engine returned no data.',
       };
     }
+    
+    if (output.isDuplicate) {
+      return {
+        ...output,
+        enrollmentStatus: 'failure',
+        message: 'Duplicate biometric detected. This face is already registered.',
+      };
+    }
+
+    if (!output.isLive) {
+      return {
+        ...output,
+        enrollmentStatus: 'failure',
+        message: 'Liveness check failed. Please use a live camera.',
+      };
+    }
+
+    return {
+      ...output,
+      enrollmentStatus: output.faceEncodingDescription ? 'success' : 'failure',
+      message: output.faceEncodingDescription ? 'Enrollment successful.' : 'Could not generate biometric profile.',
+    };
+  } catch (error: any) {
+    if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+      return {
+        isLive: false,
+        isDuplicate: false,
+        enrollmentStatus: 'failure',
+        message: "Biometric servers are currently busy. Please wait 10 seconds and try again.",
+      };
+    }
+    return {
+      isLive: false,
+      isDuplicate: false,
+      enrollmentStatus: 'failure',
+      message: `System Error: ${error.message || 'Unknown error'}`,
+    };
   }
-);
+}
