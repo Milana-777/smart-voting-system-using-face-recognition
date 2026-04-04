@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -16,6 +16,13 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { getUserByAadhaar } = useVotingStore();
   const [aadhaar, setAadhaar] = useState("");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +55,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md shadow-2xl rounded-[2rem] border-none">
+        <Card className="w-full max-md shadow-2xl rounded-[2rem] border-none">
           <CardHeader className="text-center pt-10">
             <div className="w-16 h-16 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Lock className="text-accent" size={32} />
@@ -72,7 +79,7 @@ export default function LoginPage() {
                     maxLength={12}
                     required 
                     value={aadhaar}
-                    onChange={e => setAadhaar(e.target.value)}
+                    onChange={e => setAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))}
                   />
                 </div>
               </div>

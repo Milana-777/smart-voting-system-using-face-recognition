@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -17,6 +16,7 @@ export default function RegisterPage() {
   const { toast } = useToast();
   const { getUserByAadhaar } = useVotingStore();
   
+  const [mounted, setMounted] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     mobile: "",
@@ -25,6 +25,12 @@ export default function RegisterPage() {
   
   const [step, setStep] = useState(1);
   const [otp, setOtp] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
 
   const handleAadhaarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "").slice(0, 12);

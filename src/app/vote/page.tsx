@@ -23,12 +23,14 @@ export default function VotePage() {
   const { toast } = useToast();
   const { getUserByAadhaar, castVote, markAsVoted } = useVotingStore();
   
+  const [mounted, setMounted] = useState(false);
   const [voter, setVoter] = useState<any>(null);
   const [selectedParty, setSelectedParty] = useState<string | null>(null);
   const [isCasting, setIsCasting] = useState(false);
   const [hasVotedNow, setHasVotedNow] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const aadhaar = sessionStorage.getItem("current_voter_id");
     if (!aadhaar) {
       router.push("/login");
@@ -40,7 +42,9 @@ export default function VotePage() {
       return;
     }
     setVoter(user);
-  }, []);
+  }, [getUserByAadhaar, router]);
+
+  if (!mounted || !voter) return null;
 
   const handleCastVote = () => {
     if (!selectedParty || !voter) return;
@@ -56,8 +60,6 @@ export default function VotePage() {
       toast({ title: "Vote Cast Successfully", description: "Your ballot has been securely recorded." });
     }, 2000);
   };
-
-  if (!voter) return null;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
