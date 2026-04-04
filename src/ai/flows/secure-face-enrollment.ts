@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file implements the Genkit flow for secure face enrollment with liveness detection.
@@ -45,7 +46,7 @@ const secureFaceEnrollmentPrompt = ai.definePrompt({
   name: 'secureFaceEnrollmentPrompt',
   input: { schema: SecureFaceEnrollmentInputSchema },
   output: { schema: SecureFaceEnrollmentOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest', // Using a multi-modal model for image analysis
+  model: 'googleai/gemini-2.5-flash', 
   prompt: `You are an expert in biometric security and facial analysis. Your task is to analyze a provided image of a person's face to determine if it is from a live person or a spoofing attempt (e.g., a photo, screen image, or printed picture).
 
 First, count the number of faces in the image. If more than one face is detected, set 'multipleFacesDetected' to true and 'isLive' to false, then provide an appropriate message.
@@ -92,7 +93,8 @@ const secureFaceEnrollmentFlow = ai.defineFlow(
           message: 'Failed to process face image or get a valid output from the model.',
         };
       }
-      // Ensure message is provided if enrollmentStatus is 'failure' or isLive is false
+      
+      // Safety defaults
       if (output.enrollmentStatus === 'failure' && !output.message) {
         output.message = 'Face enrollment failed due to an unknown reason.';
       } else if (!output.isLive && !output.message) {
