@@ -2,17 +2,24 @@
 
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/navbar";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { useVotingStore } from "@/lib/store";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { Users, Vote, TrendingUp, ShieldCheck, Activity, Award } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function AdminDashboard() {
   const { users, votes } = useVotingStore();
   const [mounted, setMounted] = useState(false);
+  const [currentTime, setCurrentTime] = useState("");
 
   useEffect(() => {
     setMounted(true);
+    setCurrentTime(new Date().toLocaleTimeString());
+    const interval = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString());
+    }, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   if (!mounted) return null;
@@ -28,6 +35,7 @@ export default function AdminDashboard() {
   const totalVotes = votes.length;
   const totalRegistered = users.length;
   const turnout = totalRegistered > 0 ? (totalVotes / totalRegistered) * 100 : 0;
+  const leadingParty = partyVotes.length > 0 ? partyVotes.sort((a,b) => b.votes - a.votes)[0].name : "N/A";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
@@ -48,7 +56,7 @@ export default function AdminDashboard() {
               <span className="text-sm font-bold text-slate-700 uppercase tracking-wider">Live Results</span>
             </div>
             <div className="w-px h-4 bg-slate-200" />
-            <span className="text-sm text-slate-500">{new Date().toLocaleTimeString()}</span>
+            <span className="text-sm text-slate-500 font-mono">{currentTime}</span>
           </div>
         </header>
 
@@ -77,7 +85,7 @@ export default function AdminDashboard() {
           />
           <StatCard 
             title="Leading Party" 
-            value={partyVotes.sort((a,b) => b.votes - a.votes)[0].name} 
+            value={leadingParty} 
             icon={<Award className="text-amber-600" />} 
             trend="Current majority" 
             color="amber"
@@ -140,7 +148,10 @@ export default function AdminDashboard() {
                       <p className="font-bold text-slate-800 truncate">{user.name}</p>
                       <p className="text-xs text-muted-foreground">ID: {user.aadhaar.replace(/.(?=.{4})/g, "x")}</p>
                     </div>
-                    <div className={`text-[10px] px-2 py-1 rounded-full font-bold uppercase ${user.hasVoted ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                    <div className={cn(
+                      "text-[10px] px-2 py-1 rounded-full font-bold uppercase",
+                      user.hasVoted ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"
+                    )}>
                       {user.hasVoted ? "Voted" : "Pending"}
                     </div>
                   </div>
@@ -159,6 +170,13 @@ export default function AdminDashboard() {
   );
 }
 
+const colorVariants: Record<string, string> = {
+  blue: "bg-blue-50 text-blue-700",
+  purple: "bg-purple-50 text-purple-700",
+  emerald: "bg-emerald-50 text-emerald-700",
+  amber: "bg-amber-50 text-amber-700",
+};
+
 function StatCard({ title, value, icon, trend, color }: { title: string, value: string | number, icon: React.ReactNode, trend: string, color: string }) {
   return (
     <Card className="rounded-[2rem] border-none shadow-xl shadow-slate-200/50 transition-transform hover:-translate-y-1">
@@ -167,7 +185,7 @@ function StatCard({ title, value, icon, trend, color }: { title: string, value: 
           <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
             {icon}
           </div>
-          <div className={`text-xs font-bold px-2.5 py-1 rounded-full bg-${color}-50 text-${color}-700`}>
+          <div className={cn("text-xs font-bold px-2.5 py-1 rounded-full", colorVariants[color] || "bg-slate-50 text-slate-700")}>
             {trend}
           </div>
         </div>

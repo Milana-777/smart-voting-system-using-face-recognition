@@ -25,20 +25,31 @@ export default function BiometricAuthPage() {
     } else {
       setAadhaar(stored);
     }
-  }, []);
+  }, [router]);
 
   const handleCapture = async (imageUri: string) => {
     if (!aadhaar) return;
+    
+    const voterRecord = getUserByAadhaar(aadhaar);
+    if (!voterRecord || !voterRecord.faceEncoding) {
+      toast({ 
+        title: "Record Incomplete", 
+        description: "Your biometric profile was not found. Please contact support.",
+        variant: "destructive" 
+      });
+      return;
+    }
     
     setIsProcessing(true);
     try {
       const result = await biometricVoterAuthentication({
         aadhaarNumber: aadhaar,
-        liveFaceDataUri: imageUri
+        liveFaceDataUri: imageUri,
+        storedFaceDescription: voterRecord.faceEncoding
       });
 
       if (result.isAuthenticated) {
-        toast({ title: "Authenticated", description: `Welcome back, ${result.userName || "Voter"}.` });
+        toast({ title: "Authenticated", description: `Welcome back, ${voterRecord.name || "Voter"}.` });
         sessionStorage.setItem("current_voter_id", aadhaar);
         router.push("/vote");
       } else {

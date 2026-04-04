@@ -3,6 +3,8 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Camera, RefreshCw, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface WebcamCaptureProps {
   onCapture: (imageUri: string) => void;
@@ -13,32 +15,42 @@ interface WebcamCaptureProps {
 export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProcessing = false }: WebcamCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const { toast } = useToast();
 
-  const startWebcam = async () => {
+  const getCameraPermission = async () => {
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({ 
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: { 
           width: { ideal: 640 },
           height: { ideal: 480 },
           facingMode: "user" 
-        } 
+        }
       });
-      setStream(mediaStream);
+      setHasCameraPermission(true);
+
       if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
+        videoRef.current.srcObject = stream;
       }
-    } catch (err) {
-      console.error("Error accessing webcam:", err);
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description: 'Please enable camera permissions in your browser settings to use this app.',
+      });
     }
   };
 
   useEffect(() => {
-    startWebcam();
+    getCameraPermission();
+    
     return () => {
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
+      if (videoRef.current && videoRef.current.srcObject) {
+        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+        tracks.forEach(track => track.stop());
       }
     };
   }, []);
@@ -50,7 +62,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         canvasRef.current.width = videoRef.current.videoWidth;
         canvasRef.current.height = videoRef.current.videoHeight;
         
-        // Mirror the image
+        // Mirror the image for user-facing camera feel
         context.translate(canvasRef.current.width, 0);
         context.scale(-1, 1);
         
@@ -64,20 +76,22 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
   const resetCapture = () => {
     setCapturedImage(null);
-    startWebcam();
+    getCameraPermission();
   };
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       <div className="webcam-container shadow-2xl w-full relative">
-        {!capturedImage ? (
-          <video 
-            ref={videoRef} 
-            autoPlay 
-            playsInline 
-            className="webcam-video"
-          />
-        ) : (
+        {/* Always show video tag to prevent race conditions during mount */}
+        <video 
+          ref={videoRef} 
+          autoPlay 
+          playsInline 
+          muted
+          className={`webcam-video ${capturedImage ? 'hidden' : 'block'}`}
+        />
+        
+        {capturedImage && (
           <img 
             src={capturedImage} 
             alt="Captured face" 
@@ -92,6 +106,17 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
             <p className="text-sm opacity-80">Performing liveness check and biometric encoding</p>
           </div>
         )}
+
+        {hasCameraPermission === false && (
+          <div className="absolute inset-0 bg-slate-900 flex items-center justify-center p-6">
+            <Alert variant="destructive">
+              <AlertTitle>Camera Access Required</AlertTitle>
+              <AlertDescription>
+                Please allow camera access to proceed with biometric enrollment.
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
       </div>
 
       <canvas ref={canvasRef} className="hidden" />
@@ -101,7 +126,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
           <Button 
             onClick={handleCapture} 
             className="w-full h-12 text-lg" 
-            disabled={isProcessing || !stream}
+            disabled={isProcessing || hasCameraPermission !== true}
           >
             <Camera className="mr-2" />
             {buttonText}
