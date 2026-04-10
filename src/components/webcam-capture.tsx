@@ -1,7 +1,8 @@
+
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from "react";
-import { Camera, RefreshCw, CheckCircle2, AlertCircle, ShieldCheck } from "lucide-react";
+import React, { useRef, useState, useEffect } from "react";
+import { Camera, RefreshCw, ShieldCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -17,63 +18,54 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const { toast } = useToast();
 
-  const startCamera = useCallback(async () => {
-    try {
-      // Clean up any existing stream before starting a new one
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-      }
-
-      const mediaStream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
-          facingMode: "user",
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        } 
-      });
-      
-      setStream(mediaStream);
-      setHasCameraPermission(true);
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
-      }
-    } catch (error: any) {
-      console.error('Error accessing camera:', error);
-      setHasCameraPermission(false);
-      
-      let errorMsg = 'Camera permission denied. Please allow access in your browser settings.';
-      if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
-        errorMsg = 'Your camera is already in use by another app or browser tab. Please close it and try again.';
-      }
-        
-      toast({
-        variant: 'destructive',
-        title: 'Camera Access Issue',
-        description: errorMsg,
-      });
-    }
-  }, [stream, toast]);
-
   useEffect(() => {
-    startCamera();
+    const getCameraPermission = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          } 
+        });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error: any) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        
+        let errorMessage = 'Please enable camera permissions in your browser settings to use this app.';
+        if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+          errorMessage = 'Your camera is already in use by another application. Please close other apps and try again.';
+        }
+
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: errorMessage,
+        });
+      }
+    };
+
+    getCameraPermission();
+
     return () => {
-      if (stream) {
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach(track => track.stop());
       }
     };
-    // Only run on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [toast]);
 
   const handleCapture = () => {
     if (videoRef.current && canvasRef.current) {
       const context = canvasRef.current.getContext("2d");
       if (context) {
-        // Use video dimensions for high resolution
         canvasRef.current.width = videoRef.current.videoWidth || 640;
         canvasRef.current.height = videoRef.current.videoHeight || 480;
         
@@ -96,7 +88,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
   return (
     <div className="flex flex-col items-center gap-6 w-full">
       <div className="relative w-full aspect-video bg-slate-950 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white/10 ring-1 ring-black/5">
-        {/* The video tag is always rendered to avoid race conditions with React's DOM reconciliation */}
+        {/* Always show <video> tag irrespective of hasCameraPermission check to prevent race condition */}
         <video 
           ref={videoRef} 
           autoPlay 
@@ -119,41 +111,32 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
               <RefreshCw className="w-16 h-16 animate-spin text-white" />
               <ShieldCheck className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7" />
             </div>
-            <h3 className="font-black text-2xl tracking-tighter">AUTHENTICATING</h3>
-            <p className="text-sm opacity-90 font-bold uppercase tracking-widest mt-1">Biometric Verification in progress...</p>
+            <h3 className="font-black text-2xl tracking-tighter uppercase">Authenticating</h3>
+            <p className="text-sm opacity-90 font-bold uppercase tracking-widest mt-1">Verifying Biometrics...</p>
           </div>
         )}
 
-        {hasCameraPermission === false && !capturedImage && (
-          <div className="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-8 text-center z-10 animate-in fade-in zoom-in duration-500">
-            <div className="w-24 h-24 bg-destructive/10 rounded-full flex items-center justify-center mb-6">
-              <AlertCircle className="w-12 h-12 text-destructive" />
-            </div>
-            <h3 className="text-white text-3xl font-black mb-4">ACCESS BLOCKED</h3>
-            <p className="text-slate-400 max-w-xs mb-8 font-medium">
-              We need camera access for secure authentication. Please check your browser's permission settings.
+        {hasCameraPermission === false && (
+          <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-8 text-center z-10">
+            <AlertCircle className="w-12 h-12 text-destructive mb-4" />
+            <h3 className="text-white font-bold text-xl mb-2">ACCESS BLOCKED</h3>
+            <p className="text-slate-400 text-sm max-w-xs">
+              Camera access is required for biometric authentication. Please check your browser's permission settings.
             </p>
-            <Button 
-              onClick={startCamera} 
-              variant="outline" 
-              className="text-white border-white/20 hover:bg-white/10 rounded-2xl px-12 h-14 font-black text-lg"
-            >
-              Try Enabling Camera
-            </Button>
-          </div>
-        )}
-
-        {/* Guideline Grid */}
-        {!capturedImage && hasCameraPermission && !isProcessing && (
-          <div className="absolute inset-0 border-[30px] border-black/20 pointer-events-none transition-opacity duration-500">
-            <div className="w-full h-full border-2 border-white/10 rounded-3xl border-dashed flex items-center justify-center">
-               <div className="w-48 h-64 border-2 border-white/30 rounded-[3rem]" />
-            </div>
           </div>
         )}
       </div>
 
       <canvas ref={canvasRef} className="hidden" />
+
+      {hasCameraPermission === false && (
+        <Alert variant="destructive" className="rounded-2xl border-none bg-red-50 text-red-800">
+          <AlertTitle className="font-bold">Camera Access Required</AlertTitle>
+          <AlertDescription>
+            Please allow camera access in your browser settings and refresh the page to continue.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="w-full flex flex-col gap-4">
         {!capturedImage ? (
@@ -175,13 +158,6 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
             <RefreshCw className="mr-3 w-5 h-5" />
             Retake Identity Photo
           </Button>
-        )}
-        
-        {hasCameraPermission === true && !capturedImage && !isProcessing && (
-          <div className="flex items-center justify-center gap-2 text-emerald-600 font-black text-xs uppercase tracking-[0.2em] py-2 animate-pulse">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            Secure Session Verified
-          </div>
         )}
       </div>
     </div>
