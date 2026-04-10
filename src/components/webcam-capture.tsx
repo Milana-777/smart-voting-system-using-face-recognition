@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
-import { Camera, RefreshCw, ShieldCheck, AlertCircle, Video, Lock } from "lucide-react";
+import { Camera, RefreshCw, ShieldCheck, Video, Lock as LockIcon, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,6 +16,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const isInitializing = useRef<boolean>(false);
   
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -36,14 +37,16 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
   }, []);
 
   const startCamera = useCallback(async () => {
-    // Crucial: Stop any existing streams first
+    if (isInitializing.current) return;
+    
+    isInitializing.current = true;
     stopCamera();
     setErrorType(null);
     setHasCameraPermission(null);
     
     try {
-      // Adding a small delay to allow hardware to release if previously used
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Add a small delay to ensure hardware is fully released by previous callers
+      await new Promise(resolve => setTimeout(resolve, 200));
 
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
@@ -53,35 +56,37 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         } 
       });
       
+      if (!videoRef.current) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+
       streamRef.current = stream;
       setHasCameraPermission(true);
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.onloadedmetadata = () => {
-          videoRef.current?.play().catch(err => {
-            console.error("Play error:", err);
-            setErrorType('BUSY');
-          });
-        };
-      }
+      videoRef.current.srcObject = stream;
+      
+      await videoRef.current.play();
     } catch (error: any) {
-      console.error('Error accessing camera:', error);
+      console.error('Camera Access Error:', error.name, error.message);
       setHasCameraPermission(false);
       
       if (error.name === 'NotReadableError' || error.name === 'TrackStartError' || error.name === 'AbortError') {
         setErrorType('BUSY');
       } else if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
         setErrorType('DENIED');
-      } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+      } else {
         setErrorType('NOT_FOUND');
       }
 
       toast({
         variant: 'destructive',
         title: 'Hardware Error',
-        description: 'Camera is either busy or denied. Please ensure no other apps are using it.',
+        description: error.name === 'NotReadableError' 
+          ? 'Camera is currently locked by another application. Please close other tabs and try again.'
+          : 'Could not access camera. Please check your system settings.',
       });
+    } finally {
+      isInitializing.current = false;
     }
   }, [stopCamera, toast]);
 
@@ -100,7 +105,6 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         canvasRef.current.width = width;
         canvasRef.current.height = height;
         
-        // Mirror the drawing to match the natural video preview
         context.translate(width, 0);
         context.scale(-1, 1);
         
@@ -119,7 +123,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
   return (
     <div className="flex flex-col items-center gap-6 w-full">
-      <div className="relative w-full aspect-video bg-slate-950 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white/10 ring-1 ring-black/5 group">
+      <div className="relative w-full aspect-video bg-slate-950 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white/10 ring-1 ring-black/5">
         <video 
           ref={videoRef} 
           autoPlay 
@@ -141,26 +145,23 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         </div>
 
         {isProcessing && (
-          <div className="absolute inset-0 bg-primary/40 backdrop-blur-xl flex flex-col items-center justify-center text-white z-20 animate-in fade-in duration-300">
-            <div className="relative mb-6">
-              <RefreshCw className="w-16 h-16 animate-spin text-white" />
-              <ShieldCheck className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7" />
-            </div>
-            <h3 className="font-black text-2xl tracking-tighter uppercase">Analyzing Face</h3>
-            <p className="text-sm opacity-90 font-bold uppercase tracking-widest mt-1">Checking Liveness & ID...</p>
+          <div className="absolute inset-0 bg-primary/40 backdrop-blur-xl flex flex-col items-center justify-center text-white z-20">
+            <RefreshCw className="w-16 h-16 animate-spin mb-4" />
+            <h3 className="font-black text-2xl tracking-tighter uppercase">Biometric Verification</h3>
+            <p className="text-sm opacity-90 font-bold uppercase tracking-widest">Ensuring Liveness & Uniqueness...</p>
           </div>
         )}
 
         {hasCameraPermission === false && (
           <div className="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-8 text-center z-10">
             <div className="w-20 h-20 bg-red-500/20 rounded-[2rem] flex items-center justify-center mb-6 border border-red-500/50">
-              <Lock className="w-10 h-10 text-red-500" />
+              <LockIcon className="w-10 h-10 text-red-500" />
             </div>
             <h3 className="text-white font-black text-3xl mb-2 tracking-tight uppercase">Access Blocked</h3>
             <p className="text-slate-400 text-sm max-w-xs mb-8 font-medium">
               {errorType === 'BUSY' 
                 ? 'Your camera is busy in another application. Please close other tabs and try again.'
-                : 'Camera access is required for secure authentication. Check your browser permissions.'}
+                : 'Camera access is required for biometric authentication. Please check your browser\'s permission settings.'}
             </p>
             <Button onClick={startCamera} variant="secondary" className="rounded-2xl px-10 h-14 font-black text-lg shadow-xl hover:scale-105 transition-transform">
               <RefreshCw className="mr-2 h-5 w-5" />
@@ -173,14 +174,14 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
       <canvas ref={canvasRef} className="hidden" />
 
       {hasCameraPermission === false && (
-        <Alert variant="destructive" className="rounded-[2rem] border-none bg-red-50 text-red-800 animate-in slide-in-from-bottom-4 shadow-lg p-6">
+        <Alert variant="destructive" className="rounded-[2rem] border-none bg-red-50 text-red-800 p-6 shadow-lg">
           <AlertTitle className="font-black text-lg flex items-center gap-3 uppercase tracking-tight">
             <Video size={24} /> Hardware Failure
           </AlertTitle>
           <AlertDescription className="font-bold text-sm mt-2 opacity-80">
             {errorType === 'BUSY' 
               ? 'Multiple applications are attempting to use the camera simultaneously. This is a security violation.' 
-              : 'Please click "Allow" in your browser address bar to continue with biometric enrollment.'}
+              : 'Could not start video source. Ensure no other applications are using the camera.'}
           </AlertDescription>
         </Alert>
       )}

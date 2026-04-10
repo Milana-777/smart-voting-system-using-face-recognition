@@ -1,6 +1,7 @@
 'use server';
 /**
  * @fileOverview Secure face enrollment with biometric uniqueness logic.
+ * Handles Resource Exhausted (429) errors gracefully.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,13 +11,13 @@ import { googleAI } from '@genkit-ai/google-genai';
 const SecureFaceEnrollmentInputSchema = z.object({
   aadhaarNumber: z.string().describe('The Aadhaar number.'),
   faceImageDataUri: z.string().describe("Photo data URI."),
-  existingEncodings: z.array(z.string()).optional().describe('Textual descriptions of registered faces.'),
+  existingEncodings: z.array(z.string()).optional().describe('Textual descriptions of already registered faces.'),
 });
 export type SecureFaceEnrollmentInput = z.infer<typeof SecureFaceEnrollmentInputSchema>;
 
 const SecureFaceEnrollmentOutputSchema = z.object({
   isLive: z.boolean().describe("Whether the person is live."),
-  isDuplicate: z.boolean().describe("Whether this face matches another person."),
+  isDuplicate: z.boolean().describe("Whether this face matches another person in the provided existing list."),
   faceEncodingDescription: z.string().optional().describe("Unique textual signature of the face."),
   enrollmentStatus: z.enum(['success', 'failure']),
   message: z.string(),
@@ -28,18 +29,22 @@ const secureFaceEnrollmentPrompt = ai.definePrompt({
   input: { schema: SecureFaceEnrollmentInputSchema },
   output: { schema: SecureFaceEnrollmentOutputSchema },
   model: googleAI.model('gemini-2.5-flash'), 
-  prompt: `You are a biometric security agent. 
-1. **Liveness**: Ensure the person is live (not a photo/screen).
-2. **Encoding**: Generate a detailed textual signature of facial features (distance between eyes, nose bridge width, jawline shape).
-3. **Uniqueness**: Compare this face against the following list. If the person in the image matches any description, set 'isDuplicate' to true.
+  prompt: `You are a biometric security agent for a high-integrity election system. 
 
-Existing Encodings:
+TASKS:
+1. **Liveness Detection**: Analyze the image. Ensure it is a real, 3D person and not a photo of a screen, a mobile device, or a high-res print.
+2. **Feature Encoding**: Generate a highly detailed textual signature of unique facial features (e.g., eye shape, nasal bridge profile, jaw curvature).
+3. **Uniqueness Check**: Compare the person in the current image to the following existing profiles. If they match any profile, set 'isDuplicate' to true.
+
+Existing Registered Profiles:
 {{#each existingEncodings}}
-- Profile {{@index}}: {{{this}}}
+- Profile {{this}}
+{{else}}
+(No existing profiles yet)
 {{/each}}
 
 User Aadhaar: {{{aadhaarNumber}}}
-Image: {{media url=faceImageDataUri}}`,
+Image to Enroll: {{media url=faceImageDataUri}}`,
 });
 
 export async function secureFaceEnrollment(
@@ -49,27 +54,28 @@ export async function secureFaceEnrollment(
     const { output } = await secureFaceEnrollmentPrompt(input);
     
     if (!output) {
-      return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: 'Biometric engine failed.' };
+      return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: 'Biometric analysis engine timed out.' };
     }
     
     if (output.isDuplicate) {
-      return { ...output, enrollmentStatus: 'failure', message: 'Biometric uniqueness violation. This face is already registered under another ID.' };
+      return { ...output, enrollmentStatus: 'failure', message: 'Duplicate biometric detected. This face is already registered under another ID.' };
     }
 
     if (!output.isLive) {
-      return { ...output, enrollmentStatus: 'failure', message: 'Liveness detection failed. Please look directly at the camera.' };
+      return { ...output, enrollmentStatus: 'failure', message: 'Liveness check failed. Please look directly at the camera. Digital photos of faces are not allowed.' };
     }
 
     return {
       ...output,
       enrollmentStatus: 'success',
-      message: 'Identity securely enrolled.',
+      message: 'Identity securely enrolled and unique signature stored.',
     };
   } catch (error: any) {
+    console.error("Enrollment Flow Error:", error);
     const errorMsg = error.message || '';
     if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
-      return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "System capacity exceeded. Please retry in 10 seconds." };
+      return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "AI Quota limit reached. Please wait 10 seconds and try again." };
     }
-    return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "Verification error. Please ensure your face is well-lit." };
+    return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "Verification system busy. Ensure your face is well-lit and clearly visible." };
   }
 }

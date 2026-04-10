@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview This file defines the Genkit flow for biometric voter authentication.
- * It strictly enforces liveness detection to prevent spoofing with mobile screens or printouts.
+ * It enforces liveness detection to prevent spoofing.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,14 +10,14 @@ import { googleAI } from '@genkit-ai/google-genai';
 
 const BiometricVoterAuthenticationInputSchema = z.object({
   aadhaarNumber: z.string().describe("The 12-digit Aadhaar number."),
-  liveFaceDataUri: z.string().describe("A real-time captured photo of the person attempting to vote."),
-  storedFaceDescription: z.string().describe("Stored biometric signature from enrollment."),
+  liveFaceDataUri: z.string().describe("Real-time capture of the voter."),
+  storedFaceDescription: z.string().describe("Registered biometric profile from enrollment."),
 });
 export type BiometricVoterAuthenticationInput = z.infer<typeof BiometricVoterAuthenticationInputSchema>;
 
 const BiometricVoterAuthenticationOutputSchema = z.object({
-  isAuthenticated: z.boolean().describe("True if successfully authenticated and verified as a live person."),
-  message: z.string().describe("User-facing message explaining the result."),
+  isAuthenticated: z.boolean().describe("True if verified live and matches stored profile."),
+  message: z.string().describe("Result explanation."),
 });
 export type BiometricVoterAuthenticationOutput = z.infer<typeof BiometricVoterAuthenticationOutputSchema>;
 
@@ -31,19 +31,19 @@ const biometricMatchPrompt = ai.definePrompt({
   },
   output: {
     schema: z.object({
-      isLive: z.boolean().describe("Whether the image is a real, three-dimensional person. False if it's a photo, screen, or print."),
-      isMatch: z.boolean().describe("Whether the live face matches the biometric description provided."),
-      reason: z.string().describe("Internal reasoning for the decision."),
+      isLive: z.boolean().describe("False if it's a photo of a screen or print."),
+      isMatch: z.boolean().describe("True if the live face matches the stored signature."),
+      reason: z.string(),
     }),
   },
   model: googleAI.model('gemini-2.5-flash'),
-  prompt: `You are a high-security biometric agent. 
+  prompt: `You are a high-security biometric authentication agent.
 
-CRITICAL SECURITY RULES:
-1. **Liveness Detection**: Analyze the image for patterns suggesting it's a photo of a screen, a mobile device, or a printed photograph. Look for screen glare, moiré patterns, or lack of depth. Set 'isLive' to false if spoofing is suspected.
-2. **Identity Match**: Compare the current person to this biometric profile: "{{storedFaceDescription}}". Set 'isMatch' to true only if they are clearly the same person.
+CRITICAL PROTOCOLS:
+1. **Liveness**: Detect if the input is a live human. Reject mobile screens, digital photos, or printouts. Look for screen glare or lack of parallax.
+2. **Biometric Comparison**: Compare the person in the current image to this registered signature: "{{storedFaceDescription}}".
 
-Live Image: {{media url=liveFaceDataUri}}`,
+Live Capture: {{media url=liveFaceDataUri}}`,
 });
 
 export async function biometricVoterAuthentication(
@@ -56,30 +56,29 @@ export async function biometricVoterAuthentication(
     });
 
     if (!output) {
-      return { isAuthenticated: false, message: "Biometric processing error. Please try again." };
+      return { isAuthenticated: false, message: "Authentication service unavailable. Retry shortly." };
     }
 
     if (!output.isLive) {
       return { 
         isAuthenticated: false, 
-        message: "Spoofing detected. Please use a live camera. Digital photos of faces are not permitted." 
+        message: "Liveness detection failed. Please present yourself to the camera, not a photograph." 
       };
     }
 
     if (!output.isMatch) {
       return { 
         isAuthenticated: false, 
-        message: "Identity mismatch. The face provided does not match the registered Aadhaar profile." 
+        message: "Biometric identity mismatch. You are not the registered voter for this ID." 
       };
     }
 
-    return { isAuthenticated: true, message: "Biometric verification successful. Access granted." };
+    return { isAuthenticated: true, message: "Identity confirmed. Access to ballot granted." };
   } catch (error: any) {
-    console.error("Biometric Flow Error:", error);
     const errorMsg = error.message || '';
     if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
-      return { isAuthenticated: false, message: "System at capacity. Please retry in 10 seconds." };
+      return { isAuthenticated: false, message: "System capacity reached. Please wait 10 seconds and retry." };
     }
-    return { isAuthenticated: false, message: "Verification failed. Ensure your face is clearly visible and well-lit." };
+    return { isAuthenticated: false, message: "Verification failed. Ensure your face is clearly visible." };
   }
 }
