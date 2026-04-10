@@ -71,7 +71,7 @@ export async function biometricVoterAuthentication(
       return { isAuthenticated: false, message: "Biometric quota exceeded. Please try again in 15 seconds." };
     }
     if (errorMsg.includes('503') || errorMsg.includes('UNAVAILABLE')) {
-      return { isAuthenticated: false, message: "Biometric service busy. Retrying in 5 seconds is recommended." };
+      return { isAuthenticated: false, message: "Biometric service busy. Retrying in 10 seconds is recommended." };
     }
     return { isAuthenticated: false, message: "Identity verification error. Please ensure your camera is positioned correctly." };
   }

@@ -95,18 +95,18 @@ export async function secureFaceEnrollment(
     if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
       return {
         isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
-        message: "Biometric servers are at capacity. Please wait 10 seconds and try again.",
+        message: "Biometric servers are at capacity. Please wait 15 seconds and try again.",
       };
     }
     if (errorMsg.includes('503') || errorMsg.includes('UNAVAILABLE')) {
       return {
         isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
-        message: "Biometric service is temporarily unavailable. Please try again in a few moments.",
+        message: "Biometric service is temporarily unavailable. High demand detected. Please try again in 10 seconds.",
       };
     }
     return {
       isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
-      message: `System Error: ${errorMsg}`,
+      message: `Identity verification error. Please ensure your camera is positioned correctly and lighting is adequate.`,
     };
   }
 }

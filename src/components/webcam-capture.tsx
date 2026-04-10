@@ -15,47 +15,40 @@ interface WebcamCaptureProps {
 export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProcessing = false }: WebcamCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const stopStream = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-  };
-
-  const getCameraPermission = async () => {
-    try {
-      stopStream();
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      setHasCameraPermission(true);
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      streamRef.current = stream;
-    } catch (error: any) {
-      console.error('Error accessing camera:', error);
-      setHasCameraPermission(false);
-      toast({
-        variant: 'destructive',
-        title: 'Camera Access Error',
-        description: 'Please enable camera permissions in your browser settings to use this app.',
-      });
-    }
-  };
-
   useEffect(() => {
+    let stream: MediaStream | null = null;
+
+    const getCameraPermission = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this app.',
+        });
+      }
+    };
+
     getCameraPermission();
-    return () => stopStream();
-  }, []);
+
+    return () => {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [toast]);
 
   const handleCapture = () => {
     if (videoRef.current && canvasRef.current) {
@@ -78,7 +71,8 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
   const resetCapture = () => {
     setCapturedImage(null);
-    getCameraPermission();
+    // Refreshing permission logic is handled by re-mounting or simple state toggling if needed, 
+    // but here we just clear the image and use the existing stream if active.
   };
 
   return (
@@ -118,10 +112,6 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
                 Please allow camera access in your browser settings to use this feature.
               </AlertDescription>
             </Alert>
-            <Button variant="secondary" onClick={getCameraPermission} className="mt-4">
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Retry Permission
-            </Button>
           </div>
         )}
       </div>
