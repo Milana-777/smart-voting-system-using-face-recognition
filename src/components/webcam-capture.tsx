@@ -24,19 +24,33 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
     const getCameraPermission = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        // Stop any existing tracks before starting a new one to prevent NotReadableError
+        if (videoRef.current?.srcObject instanceof MediaStream) {
+          videoRef.current.srcObject.getTracks().forEach(track => track.stop());
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          } 
+        });
+        
         setHasCameraPermission(true);
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
         toast({
           variant: 'destructive',
           title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings to use this app.',
+          description: error.name === 'NotReadableError' 
+            ? 'Camera is already in use by another application.' 
+            : 'Please enable camera permissions in your browser settings.',
         });
       }
     };
@@ -62,7 +76,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         context.scale(-1, 1);
         
         context.drawImage(videoRef.current, 0, 0);
-        const dataUri = canvasRef.current.toDataURL("image/jpeg");
+        const dataUri = canvasRef.current.toDataURL("image/jpeg", 0.85);
         setCapturedImage(dataUri);
         onCapture(dataUri);
       }
@@ -71,8 +85,6 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
   const resetCapture = () => {
     setCapturedImage(null);
-    // Refreshing permission logic is handled by re-mounting or simple state toggling if needed, 
-    // but here we just clear the image and use the existing stream if active.
   };
 
   return (

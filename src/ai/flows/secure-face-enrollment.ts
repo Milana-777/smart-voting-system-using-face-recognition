@@ -106,7 +106,7 @@ export async function secureFaceEnrollment(
     }
     return {
       isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
-      message: `Identity verification error. Please ensure your camera is positioned correctly and lighting is adequate.`,
+      message: `Identity verification error (404/500). Please ensure your camera is positioned correctly.`,
     };
   }
 }
