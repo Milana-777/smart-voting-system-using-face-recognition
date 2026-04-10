@@ -1,56 +1,74 @@
+
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Vote, Users, BarChart3, Fingerprint, Lock } from "lucide-react";
+import { ShieldCheck, Vote, Users, BarChart3, Fingerprint, ScanEye, ShieldAlert } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-slate-50">
       <Navbar />
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative py-20 overflow-hidden">
-          <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-accent/5 rounded-full blur-3xl pointer-events-none" />
+        <section className="relative py-24 lg:py-32 overflow-hidden bg-white">
+          <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-accent/5 rounded-full blur-[120px] pointer-events-none" />
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            <div className="grid lg:grid-cols-2 gap-12 items-center">
-              <div className="space-y-8 text-center lg:text-left">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 text-accent text-sm font-semibold">
-                  <Fingerprint size={16} />
-                  Next-Gen Biometric Authentication
+            <div className="grid lg:grid-cols-2 gap-16 items-center">
+              <div className="space-y-10 text-center lg:text-left">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-bold border border-accent/20">
+                  <ScanEye size={18} />
+                  AI-Powered Liveness Detection
                 </div>
-                <h1 className="text-5xl lg:text-7xl font-extrabold tracking-tight text-primary leading-tight">
-                  The Future of <br />
-                  <span className="text-accent">Secure Democracy</span>
+                <h1 className="text-6xl lg:text-8xl font-black tracking-tight text-primary leading-[0.9]">
+                  Smart <br />
+                  <span className="text-accent">Voting</span> <br />
+                  System
                 </h1>
-                <p className="text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0">
-                  Experience a tamper-proof voting system powered by AI-driven face recognition and liveness detection. Safe, transparent, and built for modern elections.
+                <p className="text-xl text-slate-600 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
+                  Eliminate electoral fraud with <b>Face Recognition</b> technology. Secure Aadhaar verification, real-time anti-spoofing, and transparent digital auditing.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                <div className="flex flex-col sm:flex-row gap-5 justify-center lg:justify-start">
                   <Link href="/register">
-                    <Button size="lg" className="w-full sm:w-auto px-8 h-14 text-lg font-semibold shadow-lg shadow-primary/20">
-                      Voter Registration
+                    <Button size="lg" className="w-full sm:w-auto px-10 h-16 text-xl font-bold rounded-2xl shadow-2xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all">
+                      Register to Vote
                     </Button>
                   </Link>
                   <Link href="/login">
-                    <Button size="lg" variant="outline" className="w-full sm:w-auto px-8 h-14 text-lg font-semibold bg-white/50 backdrop-blur">
-                      Enter Voting Booth
+                    <Button size="lg" variant="outline" className="w-full sm:w-auto px-10 h-16 text-xl font-bold rounded-2xl border-2 hover:bg-slate-50 shadow-xl shadow-slate-200 transition-all">
+                      Go to Voting Booth
                     </Button>
                   </Link>
                 </div>
               </div>
               
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[2rem] blur opacity-25 group-hover:opacity-40 transition duration-1000"></div>
-                <div className="relative bg-white p-2 rounded-[2rem] shadow-2xl">
+              <div className="relative group perspective-1000">
+                <div className="absolute -inset-4 bg-gradient-to-r from-primary via-accent to-primary rounded-[3rem] blur-2xl opacity-20 group-hover:opacity-30 transition duration-1000 animate-pulse"></div>
+                <div className="relative bg-white p-3 rounded-[3rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] border border-slate-100">
                    <img 
-                    src="https://picsum.photos/seed/67/800/600" 
-                    alt="Voting Interface" 
-                    className="rounded-[1.75rem] w-full"
-                    data-ai-hint="voting person"
+                    src="https://picsum.photos/seed/smartvote/800/600" 
+                    alt="Facial Recognition Voting" 
+                    className="rounded-[2.5rem] w-full object-cover"
+                    data-ai-hint="facial recognition"
                   />
+                  <div className="absolute bottom-8 left-8 right-8 bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-white/50 shadow-2xl flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center text-white">
+                        <ShieldCheck size={24} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Status</p>
+                        <p className="font-bold text-slate-800">Identity Verified</p>
+                      </div>
+                    </div>
+                    <div className="h-12 w-px bg-slate-200" />
+                    <div className="text-right">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Encryption</p>
+                      <p className="font-bold text-accent">AES-256</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -58,69 +76,95 @@ export default function Home() {
         </section>
 
         {/* Features Section */}
-        <section className="py-24 bg-white/50 border-y">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-16 space-y-4">
-              <h2 className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">Built on Foundation of Trust</h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">Our multi-layered security protocols ensure that every vote is authentic, counted, and anonymous.</p>
+        <section className="py-32 bg-slate-50">
+          <div className="max-w-7xl mx-auto px-4">
+            <div className="text-center mb-24">
+              <h2 className="text-5xl font-black text-primary mb-6 tracking-tight">Security Protocols</h2>
+              <p className="text-xl text-slate-500 max-w-2xl mx-auto font-medium">Multi-layered verification ensuring the integrity of every single ballot.</p>
             </div>
             
-            <div className="grid md:grid-cols-3 gap-8">
-              <FeatureCard 
-                icon={<Fingerprint className="text-accent" />}
-                title="Face Enrollment"
-                description="Secure enrollment process capturing unique biometric features with AI-powered liveness detection."
+            <div className="grid md:grid-cols-3 gap-10">
+              <ProtocolCard 
+                icon={<Fingerprint size={32} />}
+                title="Aadhaar Auth"
+                description="Secure 12-digit UIDAI validation coupled with mobile OTP verification for ironclad entry."
               />
-              <FeatureCard 
-                icon={<Lock className="text-accent" />}
+              <ProtocolCard 
+                icon={<ScanEye size={32} />}
+                title="Biometric Face ID"
+                description="AI-driven facial feature mapping that ensures 'one face, one vote' across the entire nation."
+              />
+              <ProtocolCard 
+                icon={<ShieldAlert size={32} />}
                 title="Anti-Spoofing"
-                description="Prevent fraud using static images or videos with real-time head movement and blink detection."
-              />
-              <FeatureCard 
-                icon={<Vote className="text-accent" />}
-                title="Secure Ballot"
-                description="End-to-end encrypted ballot submission ensuring one-voter-one-vote protocol."
+                description="Advanced liveness detection blocks photos of screens or printed images to prevent fraud."
               />
             </div>
           </div>
         </section>
 
-        {/* Stats Section */}
-        <section className="py-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-primary rounded-[2.5rem] p-8 md:p-16 text-white grid md:grid-cols-4 gap-12 text-center">
-              <div>
-                <div className="text-4xl font-bold mb-2">100%</div>
-                <div className="text-primary-foreground/70">Tamper-Proof</div>
+        {/* Dashboard Preview Section */}
+        <section className="py-32 bg-primary overflow-hidden relative">
+          <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+            <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white to-transparent" />
+            <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white to-transparent" />
+          </div>
+          <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-20 items-center">
+            <div className="text-white space-y-8">
+              <h2 className="text-5xl font-black tracking-tight leading-none">Complete Transparency <br /><span className="text-accent">Admin Dashboard</span></h2>
+              <p className="text-xl text-primary-foreground/80 leading-relaxed font-medium">
+                Election officials get a real-time feed of the registry, including voter photos, Aadhaar details, and verified party selections to ensure an audited process.
+              </p>
+              <div className="grid grid-cols-2 gap-6">
+                <div className="bg-white/10 p-6 rounded-3xl border border-white/10">
+                  <div className="text-3xl font-black mb-1">100%</div>
+                  <div className="text-sm font-bold text-white/60">Anonymized Audit</div>
+                </div>
+                <div className="bg-white/10 p-6 rounded-3xl border border-white/10">
+                  <div className="text-3xl font-black mb-1">REAL</div>
+                  <div className="text-sm font-bold text-white/60">Time Tracking</div>
+                </div>
               </div>
-              <div>
-                <div className="text-4xl font-bold mb-2">AI</div>
-                <div className="text-primary-foreground/70">Driven Analytics</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold mb-2">Zero</div>
-                <div className="text-primary-foreground/70">Spoofing Risk</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold mb-2">Instant</div>
-                <div className="text-primary-foreground/70">Result Auditing</div>
+              <Link href="/admin">
+                <Button variant="secondary" size="lg" className="h-16 px-10 text-lg font-bold rounded-2xl hover:scale-105 transition-transform">
+                  Access Dashboard
+                </Button>
+              </Link>
+            </div>
+            <div className="relative">
+              <div className="bg-white/5 p-4 rounded-[3rem] border border-white/10 shadow-3xl">
+                <img 
+                  src="https://picsum.photos/seed/adminview/800/600" 
+                  alt="Admin Dashboard Preview" 
+                  className="rounded-[2.5rem] opacity-90 grayscale"
+                  data-ai-hint="dashboard UI"
+                />
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="bg-white border-t py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="text-primary" />
-            <span className="font-bold text-xl text-primary">SecureVote AI</span>
+      <footer className="bg-white border-t py-16">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-12">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="text-primary" size={28} />
+              <span className="font-black text-2xl tracking-tighter text-primary">SmartVote AI</span>
+            </div>
+            <p className="text-sm font-bold text-slate-400">© 2024 Advanced Biometric Democracy.</p>
           </div>
-          <p className="text-sm text-muted-foreground">© 2024 SecureVote AI. Advanced Biometric Democracy Platform.</p>
-          <div className="flex gap-6">
-            <Link href="/admin" className="text-sm text-muted-foreground hover:text-primary">Admin</Link>
-            <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Privacy Policy</Link>
-            <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Security Documentation</Link>
+          <div className="flex gap-12">
+            <div className="flex flex-col gap-3">
+              <span className="text-xs font-black text-slate-900 uppercase tracking-widest">Portal</span>
+              <Link href="/admin" className="text-sm font-bold text-slate-500 hover:text-primary transition-colors">Admin Dashboard</Link>
+              <Link href="/login" className="text-sm font-bold text-slate-500 hover:text-primary transition-colors">Voter Booth</Link>
+            </div>
+            <div className="flex flex-col gap-3">
+              <span className="text-xs font-black text-slate-900 uppercase tracking-widest">Support</span>
+              <Link href="#" className="text-sm font-bold text-slate-500 hover:text-primary transition-colors">Privacy Policy</Link>
+              <Link href="#" className="text-sm font-bold text-slate-500 hover:text-primary transition-colors">Technical Docs</Link>
+            </div>
           </div>
         </div>
       </footer>
@@ -128,14 +172,14 @@ export default function Home() {
   );
 }
 
-function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
+function ProtocolCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
   return (
-    <div className="p-8 rounded-[2rem] bg-white border hover:shadow-xl transition-all hover:-translate-y-1">
-      <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center mb-6">
+    <div className="group p-10 rounded-[3rem] bg-white border border-slate-100 hover:border-primary/20 hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.08)] transition-all duration-500 hover:-translate-y-2">
+      <div className="w-20 h-20 bg-primary/5 text-primary rounded-[2rem] flex items-center justify-center mb-8 group-hover:bg-primary group-hover:text-white transition-colors duration-500 shadow-sm">
         {icon}
       </div>
-      <h3 className="text-xl font-bold mb-3 text-primary">{title}</h3>
-      <p className="text-muted-foreground leading-relaxed">{description}</p>
+      <h3 className="text-2xl font-black mb-4 text-primary tracking-tight">{title}</h3>
+      <p className="text-slate-500 leading-relaxed font-medium">{description}</p>
     </div>
   );
 }

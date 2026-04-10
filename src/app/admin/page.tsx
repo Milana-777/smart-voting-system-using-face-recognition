@@ -1,15 +1,17 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/navbar";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { useVotingStore } from "@/lib/store";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { Users, Vote as VoteIcon, TrendingUp, ShieldCheck, Activity, Award, CheckCircle2, Search, Database } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
+import { Users, Vote as VoteIcon, ShieldCheck, Database, Search, Fingerprint, MapPin, Eye, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function AdminDashboard() {
   const { users, votes } = useVotingStore();
@@ -29,17 +31,16 @@ export default function AdminDashboard() {
   if (!mounted) return null;
 
   const partyVotes = [
-    { name: "TDP", votes: votes.filter(v => v.party === "TDP").length, color: "hsl(48, 96%, 53%)" },
-    { name: "YSRCP", votes: votes.filter(v => v.party === "YSRCP").length, color: "hsl(221, 83%, 53%)" },
-    { name: "BJP", votes: votes.filter(v => v.party === "BJP").length, color: "hsl(25, 95%, 53%)" },
-    { name: "Congress", votes: votes.filter(v => v.party === "Congress").length, color: "hsl(142, 71%, 45%)" },
-    { name: "NOTA", votes: votes.filter(v => v.party === "NOTA").length, color: "hsl(0, 0%, 63%)" },
+    { name: "TDP", value: votes.filter(v => v.party === "TDP").length, color: "#facc15" },
+    { name: "YSRCP", value: votes.filter(v => v.party === "YSRCP").length, color: "#2563eb" },
+    { name: "BJP", value: votes.filter(v => v.party === "BJP").length, color: "#f97316" },
+    { name: "Congress", value: votes.filter(v => v.party === "Congress").length, color: "#16a34a" },
+    { name: "NOTA", value: votes.filter(v => v.party === "NOTA").length, color: "#94a3b8" },
   ];
 
   const totalVotes = votes.length;
   const totalRegistered = users.length;
   const turnout = totalRegistered > 0 ? (totalVotes / totalRegistered) * 100 : 0;
-  const leadingParty = partyVotes.length > 0 ? [...partyVotes].sort((a,b) => b.votes - a.votes)[0].name : "N/A";
 
   const filteredUsers = users.filter(user => 
     user.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -47,146 +48,242 @@ export default function AdminDashboard() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-slate-100">
       <Navbar />
       
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-8 space-y-8">
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-10 space-y-10">
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
-            <h1 className="text-4xl font-extrabold text-primary flex items-center gap-2 tracking-tight">
-              <ShieldCheck className="text-accent" />
-              Election Control Center
-            </h1>
-            <p className="text-muted-foreground mt-1">Unified monitoring for registered voters and secure digital ballots.</p>
-          </div>
-          <div className="bg-white border rounded-2xl px-6 py-3 shadow-sm flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-widest">Live</span>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-full">Secure Control</span>
+              <div className="flex items-center gap-1 text-[10px] font-bold text-green-600">
+                <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+                Live Sync Active
+              </div>
             </div>
-            <div className="w-px h-4 bg-slate-200" />
-            <span className="text-sm text-slate-500 font-mono font-medium">{currentTime}</span>
+            <h1 className="text-5xl font-black text-slate-900 tracking-tight">System Console</h1>
+            <p className="text-slate-500 font-medium">Monitoring biometric enrollment and ballot integrity.</p>
+          </div>
+          <div className="bg-white border p-4 rounded-3xl shadow-xl flex items-center gap-6 min-w-[240px]">
+             <div className="flex flex-col">
+               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Server Time</span>
+               <span className="text-2xl font-mono font-bold text-primary">{currentTime}</span>
+             </div>
+             <div className="w-px h-10 bg-slate-100" />
+             <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400">
+               <Clock size={24} />
+             </div>
           </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard title="Total Voters" value={totalRegistered} icon={<Users className="text-blue-600" />} trend="Registered" color="blue" />
-          <StatCard title="Ballots Cast" value={totalVotes} icon={<VoteIcon className="text-purple-600" />} trend={`${turnout.toFixed(1)}% Turnout`} color="purple" />
-          <StatCard title="Registry Status" value="ACTIVE" icon={<Database className="text-emerald-600" />} trend="Syncing" color="emerald" />
-          <StatCard title="Current Leader" value={leadingParty} icon={<Award className="text-amber-600" />} trend="Majority" color="amber" />
+          <StatCard title="Total Registry" value={totalRegistered} icon={<Users size={24} />} trend="Voters" color="blue" />
+          <StatCard title="Ballots Cast" value={totalVotes} icon={<VoteIcon size={24} />} trend={`${turnout.toFixed(1)}% Participation`} color="amber" />
+          <StatCard title="Biometric IDs" value={users.filter(u => !!u.faceEncoding).length} icon={<Fingerprint size={24} />} trend="Verified" color="emerald" />
+          <StatCard title="Security Level" value="MAX" icon={<ShieldCheck size={24} />} trend="Active" color="indigo" />
         </div>
 
-        <Tabs defaultValue="results" className="space-y-8">
-          <TabsList className="bg-white border p-1 rounded-2xl h-14 w-full sm:w-auto">
-            <TabsTrigger value="results" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Live Results</TabsTrigger>
-            <TabsTrigger value="voters" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Registry ({users.length})</TabsTrigger>
-            <TabsTrigger value="audit" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Audit Ledger ({votes.length})</TabsTrigger>
+        <Tabs defaultValue="registry" className="space-y-8">
+          <TabsList className="bg-white/50 backdrop-blur-md border p-1.5 rounded-[2rem] h-16 inline-flex shadow-xl">
+            <TabsTrigger value="registry" className="rounded-3xl px-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Voter Registry</TabsTrigger>
+            <TabsTrigger value="analytics" className="rounded-3xl px-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Live Analytics</TabsTrigger>
+            <TabsTrigger value="ledger" className="rounded-3xl px-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Detailed Ledger</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="results">
-            <div className="grid lg:grid-cols-3 gap-8">
-              <Card className="lg:col-span-2 rounded-[2rem] border-none shadow-xl bg-white">
-                <CardHeader>
-                  <CardTitle className="text-2xl font-bold">Party Wise Distribution</CardTitle>
+          <TabsContent value="registry">
+            <Card className="rounded-[3rem] border-none shadow-2xl bg-white p-8">
+              <div className="flex flex-col sm:flex-row justify-between items-center mb-10 gap-6">
+                <div>
+                  <CardTitle className="text-3xl font-black text-slate-900">Official Voter Registry</CardTitle>
+                  <CardDescription className="font-medium text-slate-500">Search and verify registered individuals with photos.</CardDescription>
+                </div>
+                <div className="relative w-full sm:w-80">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                  <Input placeholder="Search name or Aadhaar..." className="h-14 pl-12 rounded-2xl bg-slate-50 border-none shadow-inner" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-slate-100 hover:bg-transparent">
+                      <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Identity</TableHead>
+                      <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Aadhaar (UID)</TableHead>
+                      <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Mobile Contact</TableHead>
+                      <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Status</TableHead>
+                      <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredUsers.length > 0 ? filteredUsers.map((user) => (
+                      <TableRow key={user.id} className="border-slate-50 group transition-all hover:bg-slate-50/50">
+                        <TableCell className="py-4">
+                          <div className="flex items-center gap-4">
+                            <div className="relative">
+                              <Avatar className="w-14 h-14 rounded-2xl border-2 border-white shadow-lg ring-1 ring-slate-100">
+                                <AvatarImage src={user.photo} className="object-cover" />
+                                <AvatarFallback className="bg-primary/10 text-primary font-bold">{user.name.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 border-2 border-white rounded-full" />
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-black text-slate-900 text-base">{user.name}</span>
+                              <span className="text-[10px] font-bold text-slate-400 uppercase">Reg: {new Date().toLocaleDateString()}</span>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs font-bold text-slate-600 tracking-tighter">
+                          {user.aadhaar.slice(0,4)} {user.aadhaar.slice(4,8)} {user.aadhaar.slice(8,12)}
+                        </TableCell>
+                        <TableCell className="font-bold text-slate-600">+91 {user.mobile}</TableCell>
+                        <TableCell>
+                          <div className={cn(
+                            "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest",
+                            user.hasVoted ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"
+                          )}>
+                            {user.hasVoted ? "Voted ✅" : "Registered ⚡"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <button className="p-2 rounded-xl text-slate-400 hover:bg-white hover:text-primary hover:shadow-lg transition-all">
+                            <Eye size={20} />
+                          </button>
+                        </TableCell>
+                      </TableRow>
+                    )) : (
+                      <TableRow>
+                        <TableCell colSpan={5} className="h-40 text-center text-slate-400 font-bold">No registered voters found.</TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <div className="grid lg:grid-cols-3 gap-10">
+              <Card className="lg:col-span-2 rounded-[3rem] border-none shadow-2xl bg-white p-10">
+                <CardHeader className="p-0 mb-10">
+                  <CardTitle className="text-3xl font-black">Live Ballot Distribution</CardTitle>
+                  <CardDescription className="font-medium">Real-time vote count per authorized party.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[400px]">
+                <div className="h-[400px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={partyVotes}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                      <YAxis axisLine={false} tickLine={false} />
-                      <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px rgba(0,0,0,0.1)' }} />
-                      <Bar dataKey="votes" radius={[10, 10, 0, 0]}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fontWeight: 900, fill: '#64748b' }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fontWeight: 900, fill: '#64748b' }} />
+                      <Tooltip 
+                        cursor={{ fill: 'rgba(0,0,0,0.02)' }} 
+                        contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.1)', padding: '16px' }} 
+                        labelStyle={{ fontWeight: 900, color: '#0f172a', marginBottom: '4px' }}
+                      />
+                      <Bar dataKey="value" radius={[12, 12, 0, 0]} barSize={60}>
                         {partyVotes.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>
-                </CardContent>
+                </div>
               </Card>
 
-              <Card className="rounded-[2rem] border-none shadow-xl bg-white">
-                <CardHeader>
-                  <CardTitle className="text-xl font-bold">Recent Activity</CardTitle>
+              <Card className="rounded-[3rem] border-none shadow-2xl bg-white p-10 flex flex-col items-center justify-center">
+                <CardHeader className="p-0 text-center w-full mb-10">
+                  <CardTitle className="text-2xl font-black">Election Turnout</CardTitle>
+                  <CardDescription className="font-medium">Voter participation rate.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {users.slice(-5).reverse().map((user) => (
-                    <div key={user.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
-                        {user.name.charAt(0)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-sm truncate">{user.name}</p>
-                        <p className="text-[10px] text-muted-foreground">ID: {user.aadhaar.slice(-4).padStart(12, '*')}</p>
-                      </div>
-                      <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold", user.hasVoted ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700")}>
-                        {user.hasVoted ? "Voted" : "Active"}
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
+                <div className="h-[280px] w-full relative flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={[
+                          { name: 'Voted', value: totalVotes, color: '#4f46e5' },
+                          { name: 'Remaining', value: Math.max(0, totalRegistered - totalVotes), color: '#f1f5f9' }
+                        ]}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={80}
+                        outerRadius={100}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        <Cell fill="#4f46e5" />
+                        <Cell fill="#f1f5f9" />
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-4xl font-black text-slate-900">{turnout.toFixed(1)}%</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Turnout</span>
+                  </div>
+                </div>
+                <div className="mt-8 space-y-3 w-full">
+                  <div className="flex justify-between items-center text-sm font-bold">
+                    <span className="text-slate-500">Target</span>
+                    <span className="text-slate-900">{totalRegistered} Registry</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm font-bold">
+                    <span className="text-slate-500">Achieved</span>
+                    <span className="text-primary">{totalVotes} Ballots</span>
+                  </div>
+                </div>
               </Card>
             </div>
           </TabsContent>
 
-          <TabsContent value="voters">
-            <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6">
-              <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-                <CardTitle className="text-2xl font-bold">Official Voter Registry</CardTitle>
-                <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search Registry..." className="pl-10 rounded-xl" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-                </div>
+          <TabsContent value="ledger">
+             <Card className="rounded-[3rem] border-none shadow-2xl bg-white p-8">
+              <div className="mb-10">
+                <CardTitle className="text-3xl font-black text-slate-900">Election Audit Ledger</CardTitle>
+                <CardDescription className="font-medium text-slate-500">Transparent list showing exactly who voted for which party.</CardDescription>
               </div>
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Voter Name</TableHead>
-                    <TableHead>Aadhaar</TableHead>
-                    <TableHead>Mobile</TableHead>
-                    <TableHead>Status</TableHead>
+                  <TableRow className="border-slate-100">
+                    <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Voter Photo</TableHead>
+                    <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Name & Aadhaar</TableHead>
+                    <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Timestamp</TableHead>
+                    <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Voted For</TableHead>
+                    <TableHead className="font-black text-slate-400 uppercase tracking-widest text-[10px]">Audit Link</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredUsers.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-bold">{user.name}</TableCell>
-                      <TableCell className="font-mono text-xs">{user.aadhaar.slice(0,4)} {user.aadhaar.slice(4,8)} {user.aadhaar.slice(8,12)}</TableCell>
-                      <TableCell>{user.mobile}</TableCell>
+                  {users.filter(u => u.hasVoted).length > 0 ? users.filter(u => u.hasVoted).map((user) => (
+                    <TableRow key={user.id} className="border-slate-50">
                       <TableCell>
-                        {user.hasVoted ? (
-                          <span className="flex items-center gap-1 text-green-600 font-bold text-xs"><CheckCircle2 size={14} /> VOTED</span>
-                        ) : (
-                          <span className="flex items-center gap-1 text-slate-400 font-bold text-xs"><Activity size={14} className="animate-pulse" /> REGISTERED</span>
-                        )}
+                        <Avatar className="w-12 h-12 rounded-2xl border border-slate-100 shadow-sm">
+                          <AvatarImage src={user.photo} className="object-cover" />
+                        </Avatar>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-black text-slate-900">{user.name}</span>
+                          <span className="text-[10px] font-mono font-bold text-slate-400">ID: {user.aadhaar}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-bold text-slate-600 text-xs">
+                        {user.votedAt ? new Date(user.votedAt).toLocaleString() : 'N/A'}
+                      </TableCell>
+                      <TableCell>
+                        <span className={cn(
+                          "px-4 py-1.5 rounded-xl font-black text-[10px] uppercase tracking-widest",
+                          user.votedFor === "TDP" && "bg-yellow-100 text-yellow-700",
+                          user.votedFor === "YSRCP" && "bg-blue-100 text-blue-700",
+                          user.votedFor === "BJP" && "bg-orange-100 text-orange-700",
+                          user.votedFor === "Congress" && "bg-green-100 text-green-700",
+                          user.votedFor === "NOTA" && "bg-slate-100 text-slate-700"
+                        )}>
+                          {user.votedFor}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-[10px] font-mono text-slate-300">HASH_{user.id.slice(0,8).toUpperCase()}</span>
                       </TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="audit">
-            <Card className="rounded-[2rem] border-none shadow-xl bg-white p-6">
-              <CardTitle className="text-2xl font-bold mb-6">Anonymous Audit Ledger</CardTitle>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Ballot Signature</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                    <TableHead>Party Selected</TableHead>
-                    <TableHead>Integrity</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {votes.map((vote) => (
-                    <TableRow key={vote.id}>
-                      <TableCell className="font-mono text-xs text-slate-400">HASH_{vote.id.toUpperCase()}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{new Date(vote.timestamp).toLocaleString()}</TableCell>
-                      <TableCell className="font-bold text-primary">{vote.party}</TableCell>
-                      <TableCell><span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold">ENCRYPTED</span></TableCell>
+                  )) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-40 text-center text-slate-400 font-bold">No votes have been cast yet.</TableCell>
                     </TableRow>
-                  ))}
+                  )}
                 </TableBody>
               </Table>
             </Card>
@@ -198,16 +295,21 @@ export default function AdminDashboard() {
 }
 
 function StatCard({ title, value, icon, trend, color }: any) {
-  const colors: any = { blue: "bg-blue-50 text-blue-600", purple: "bg-purple-50 text-purple-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600" };
+  const themes: any = { 
+    blue: "bg-blue-600 text-white shadow-blue-200", 
+    amber: "bg-amber-500 text-white shadow-amber-200", 
+    emerald: "bg-emerald-600 text-white shadow-emerald-200", 
+    indigo: "bg-indigo-600 text-white shadow-indigo-200" 
+  };
   return (
-    <Card className="rounded-[2rem] border-none shadow-lg bg-white p-6">
-      <div className="flex items-start justify-between mb-4">
-        <div className={cn("p-3 rounded-2xl", colors[color])}>{icon}</div>
-        <div className={cn("text-[10px] font-bold px-2 py-1 rounded-full", colors[color])}>{trend}</div>
+    <Card className={cn("rounded-[2.5rem] border-none shadow-2xl p-8 transition-transform hover:scale-[1.02]", themes[color])}>
+      <div className="flex items-start justify-between mb-6">
+        <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md">{icon}</div>
+        <div className="text-[10px] font-black px-3 py-1 rounded-full bg-white/20 backdrop-blur-md uppercase tracking-widest">{trend}</div>
       </div>
       <div>
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{title}</p>
-        <p className="text-4xl font-black text-slate-900">{value}</p>
+        <p className="text-xs font-black text-white/70 uppercase tracking-widest mb-1">{title}</p>
+        <p className="text-4xl font-black">{value}</p>
       </div>
     </Card>
   );
