@@ -60,7 +60,6 @@ export default function BiometricAuthPage() {
         });
       }
     } catch (err) {
-      console.error(err);
       toast({ title: "Error", description: "Biometric verification failed. Please try again.", variant: "destructive" });
     } finally {
       setIsProcessing(false);

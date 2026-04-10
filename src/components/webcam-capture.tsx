@@ -45,8 +45,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
     setHasCameraPermission(null);
     
     try {
-      // Add a small delay to ensure hardware is fully released by previous callers
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise(resolve => setTimeout(resolve, 300));
 
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
@@ -65,9 +64,12 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
       setHasCameraPermission(true);
       videoRef.current.srcObject = stream;
       
-      await videoRef.current.play();
+      try {
+        await videoRef.current.play();
+      } catch (playError) {
+        // Handle potential autoplay block or race
+      }
     } catch (error: any) {
-      console.error('Camera Access Error:', error.name, error.message);
       setHasCameraPermission(false);
       
       if (error.name === 'NotReadableError' || error.name === 'TrackStartError' || error.name === 'AbortError') {
@@ -82,7 +84,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         variant: 'destructive',
         title: 'Hardware Error',
         description: error.name === 'NotReadableError' 
-          ? 'Camera is currently locked by another application. Please close other tabs and try again.'
+          ? 'Camera is busy. Please close other apps using the camera and try again.'
           : 'Could not access camera. Please check your system settings.',
       });
     } finally {
@@ -180,7 +182,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
           </AlertTitle>
           <AlertDescription className="font-bold text-sm mt-2 opacity-80">
             {errorType === 'BUSY' 
-              ? 'Multiple applications are attempting to use the camera simultaneously. This is a security violation.' 
+              ? 'Multiple applications are attempting to use the camera simultaneously.' 
               : 'Could not start video source. Ensure no other applications are using the camera.'}
           </AlertDescription>
         </Alert>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -38,7 +37,6 @@ export default function FaceEnrollmentPage() {
     setIsProcessing(true);
     
     try {
-      // Get all existing encodings to check for duplicate people
       const existingEncodings = users
         .map(u => u.faceEncoding)
         .filter((e): e is string => !!e);
@@ -50,14 +48,12 @@ export default function FaceEnrollmentPage() {
       });
 
       if (result.enrollmentStatus === "success" && result.isLive && !result.isDuplicate) {
-        // First add the basic user
         addUser({
           name: userData.name,
           mobile: userData.mobile,
           aadhaar: userData.aadhaar
         });
         
-        // Then update with photo and AI encoding
         if (result.faceEncodingDescription) {
           updateUserBiometrics(userData.aadhaar, imageUri, result.faceEncodingDescription);
         }
@@ -78,7 +74,6 @@ export default function FaceEnrollmentPage() {
         });
       }
     } catch (err: any) {
-      console.error(err);
       setErrorMsg("An unexpected system error occurred during AI processing.");
       toast({ title: "Error", description: "Biometric analysis failed.", variant: "destructive" });
     } finally {

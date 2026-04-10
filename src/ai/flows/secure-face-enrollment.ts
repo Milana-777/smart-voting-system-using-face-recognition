@@ -71,7 +71,6 @@ export async function secureFaceEnrollment(
       message: 'Identity securely enrolled and unique signature stored.',
     };
   } catch (error: any) {
-    console.error("Enrollment Flow Error:", error);
     const errorMsg = error.message || '';
     if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
       return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "AI Quota limit reached. Please wait 10 seconds and try again." };
