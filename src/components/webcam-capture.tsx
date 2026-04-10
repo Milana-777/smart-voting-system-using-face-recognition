@@ -18,7 +18,6 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
   const streamRef = useRef<MediaStream | null>(null);
   
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-  const [errorType, setErrorType] = useState<string | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -34,52 +33,28 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
   const getCameraPermission = async () => {
     try {
-      // Always stop existing stream before requesting a new one
       stopStream();
-      setErrorType(null);
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { 
-          // Relaxing constraints to improve compatibility across devices
-          facingMode: "user" 
-        }
-      });
-      
-      streamRef.current = stream;
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       setHasCameraPermission(true);
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
+      streamRef.current = stream;
     } catch (error: any) {
       console.error('Error accessing camera:', error);
       setHasCameraPermission(false);
-      
-      let message = "Could not access camera.";
-      if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
-        setErrorType('in-use');
-        message = "Camera is already in use by another application or tab.";
-      } else if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-        setErrorType('denied');
-        message = "Camera permission was denied.";
-      } else {
-        setErrorType('unknown');
-      }
-
       toast({
         variant: 'destructive',
-        title: 'Camera Error',
-        description: message,
+        title: 'Camera Access Error',
+        description: 'Please enable camera permissions in your browser settings to use this app.',
       });
     }
   };
 
   useEffect(() => {
     getCameraPermission();
-    
-    return () => {
-      stopStream();
-    };
+    return () => stopStream();
   }, []);
 
   const handleCapture = () => {
@@ -108,14 +83,14 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
-      <div className="webcam-container shadow-2xl w-full relative bg-slate-900 border border-slate-800">
-        {/* Video tag stays in DOM to avoid race conditions but is hidden when showing capture */}
+      <div className="webcam-container shadow-2xl w-full relative bg-slate-900 border border-slate-800 rounded-xl overflow-hidden aspect-video">
+        {/* Always show video tag irrespective of hasCameraPermission check to prevent race condition */}
         <video 
           ref={videoRef} 
           autoPlay 
           playsInline 
           muted
-          className={`webcam-video ${capturedImage ? 'hidden' : 'block'}`}
+          className={`webcam-video w-full h-full object-cover scale-x-[-1] ${capturedImage ? 'hidden' : 'block'}`}
         />
         
         {capturedImage && (
@@ -127,25 +102,25 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         )}
         
         {isProcessing && (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white p-6 text-center z-10">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white p-6 text-center z-20">
             <RefreshCw className="w-10 h-10 animate-spin mb-4 text-accent" />
             <p className="font-semibold text-lg">AI Verification...</p>
             <p className="text-sm opacity-80">Analyzing biometric data</p>
           </div>
         )}
 
-        {(hasCameraPermission === false || errorType) && !capturedImage && (
-          <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-6 text-center">
-            <AlertCircle className="w-12 h-12 text-destructive mb-4" />
-            <h3 className="text-white font-bold mb-2">Camera Access Issue</h3>
-            <p className="text-slate-400 text-sm mb-6 max-w-xs">
-              {errorType === 'in-use' 
-                ? "The camera is currently being used by another application. Please close other tabs or apps using the camera and try again."
-                : "Camera access is required for biometric authentication. Please check your browser permissions."}
-            </p>
-            <Button variant="secondary" onClick={getCameraPermission}>
+        {hasCameraPermission === false && !capturedImage && (
+          <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-6 text-center z-10">
+            <Alert variant="destructive" className="max-w-xs border-none bg-transparent">
+              <AlertCircle className="w-12 h-12 text-destructive mb-4 mx-auto" />
+              <AlertTitle className="text-white text-lg font-bold">Camera Access Required</AlertTitle>
+              <AlertDescription className="text-slate-400">
+                Please allow camera access in your browser settings to use this feature.
+              </AlertDescription>
+            </Alert>
+            <Button variant="secondary" onClick={getCameraPermission} className="mt-4">
               <RefreshCw className="mr-2 h-4 w-4" />
-              Retry Connection
+              Retry Permission
             </Button>
           </div>
         )}

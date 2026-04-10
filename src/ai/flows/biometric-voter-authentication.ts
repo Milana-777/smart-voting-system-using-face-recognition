@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview This file defines the Genkit flow for biometric voter authentication.
@@ -6,9 +5,10 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const BiometricVoterAuthenticationInputSchema = z.object({
-  aadhaarNumber: z.string().length(12).describe("The 12-digit Aadhaar number."),
+  aadhaarNumber: z.string().describe("The 12-digit Aadhaar number."),
   liveFaceDataUri: z.string().describe("A real-time captured photo."),
   storedFaceDescription: z.string().describe("Stored facial feature description."),
 });
@@ -35,7 +35,7 @@ const biometricMatchPrompt = ai.definePrompt({
       reason: z.string(),
     }),
   },
-  model: 'googleai/gemini-1.5-flash',
+  model: googleAI.model('gemini-2.5-flash'),
   prompt: `You are a biometric security agent. 
 1. **Liveness**: Check if the image is a live person.
 2. **Match**: Compare image to this profile: "{{storedFaceDescription}}"

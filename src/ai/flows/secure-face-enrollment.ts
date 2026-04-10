@@ -1,16 +1,12 @@
-
 'use server';
 /**
  * @fileOverview This file implements the Genkit flow for secure face enrollment with liveness detection
  * and biometric uniqueness checking.
- *
- * - secureFaceEnrollment - A function that handles the secure face enrollment process.
- * - SecureFaceEnrollmentInput - The input type for the secureFaceEnrollment function.
- * - SecureFaceEnrollmentOutput - The return type for the secureFaceEnrollment function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const SecureFaceEnrollmentInputSchema = z.object({
   aadhaarNumber: z.string().describe('The unique Aadhaar number of the user.'),
@@ -40,7 +36,7 @@ const secureFaceEnrollmentPrompt = ai.definePrompt({
   name: 'secureFaceEnrollmentPrompt',
   input: { schema: SecureFaceEnrollmentInputSchema },
   output: { schema: SecureFaceEnrollmentOutputSchema },
-  model: 'googleai/gemini-1.5-flash', 
+  model: googleAI.model('gemini-2.5-flash'), 
   prompt: `You are an expert in biometric security. Analyze the provided image.
 
 1. **Liveness Check**: Ensure the image is a live person (not a photo of a photo/screen).
