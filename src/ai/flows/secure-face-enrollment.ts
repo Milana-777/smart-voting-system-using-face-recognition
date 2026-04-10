@@ -44,7 +44,7 @@ const secureFaceEnrollmentPrompt = ai.definePrompt({
 3. **Face Encoding**: Generate a highly detailed textual description of facial features (eye distance, nose shape, jawline, specific markers).
 4. **Uniqueness Check**: Compare the person in the current image with the provided list of "Existing Encodings". 
    - If the person in the image matches any description in the list, set 'isDuplicate' to true.
-   - Be precise; the same person must be flagged as a duplicate.
+   - Be extremely precise; if it's the same person, you MUST flag it as a duplicate.
 
 Existing Encodings:
 {{#each existingEncodings}}
@@ -73,7 +73,7 @@ export async function secureFaceEnrollment(
       return {
         ...output,
         enrollmentStatus: 'failure',
-        message: 'Duplicate biometric detected. This face is already registered.',
+        message: 'Duplicate biometric detected. This face is already registered under a different identity.',
       };
     }
 
@@ -81,29 +81,32 @@ export async function secureFaceEnrollment(
       return {
         ...output,
         enrollmentStatus: 'failure',
-        message: 'Liveness check failed. Please use a live camera.',
+        message: 'Liveness check failed. Please use a live camera and ensure proper lighting.',
       };
     }
 
     return {
       ...output,
       enrollmentStatus: output.faceEncodingDescription ? 'success' : 'failure',
-      message: output.faceEncodingDescription ? 'Enrollment successful.' : 'Could not generate biometric profile.',
+      message: output.faceEncodingDescription ? 'Biometric identity enrolled successfully.' : 'Could not generate biometric profile.',
     };
   } catch (error: any) {
-    if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+    const errorMsg = error.message || '';
+    if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
       return {
-        isLive: false,
-        isDuplicate: false,
-        enrollmentStatus: 'failure',
-        message: "Biometric servers are currently busy. Please wait 10 seconds and try again.",
+        isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
+        message: "Biometric servers are at capacity. Please wait 10 seconds and try again.",
+      };
+    }
+    if (errorMsg.includes('503') || errorMsg.includes('UNAVAILABLE')) {
+      return {
+        isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
+        message: "Biometric service is temporarily unavailable. Please try again in a few moments.",
       };
     }
     return {
-      isLive: false,
-      isDuplicate: false,
-      enrollmentStatus: 'failure',
-      message: `System Error: ${error.message || 'Unknown error'}`,
+      isLive: false, isDuplicate: false, enrollmentStatus: 'failure',
+      message: `System Error: ${errorMsg}`,
     };
   }
 }

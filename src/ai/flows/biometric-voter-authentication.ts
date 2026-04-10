@@ -37,8 +37,8 @@ const biometricMatchPrompt = ai.definePrompt({
   },
   model: googleAI.model('gemini-2.5-flash'),
   prompt: `You are a biometric security agent. 
-1. **Liveness**: Check if the image is a live person.
-2. **Match**: Compare image to this profile: "{{storedFaceDescription}}"
+1. **Liveness**: Check if the image is a live person (not a photo of a screen or print).
+2. **Match**: Compare the person in the live photo to this biometric profile: "{{storedFaceDescription}}"
 
 Live Photo: {{media url=liveFaceDataUri}}`,
 });
@@ -53,22 +53,26 @@ export async function biometricVoterAuthentication(
     });
 
     if (!output) {
-      return { isAuthenticated: false, message: "Verification failed." };
+      return { isAuthenticated: false, message: "Verification system failure." };
     }
 
     if (!output.isLive) {
-      return { isAuthenticated: false, message: "Liveness detection failed." };
+      return { isAuthenticated: false, message: "Liveness detection failed. Please use a live camera." };
     }
 
     if (!output.isMatch) {
-      return { isAuthenticated: false, message: "Identity mismatch." };
+      return { isAuthenticated: false, message: "Biometric identity mismatch." };
     }
 
-    return { isAuthenticated: true, message: "Authentication successful." };
+    return { isAuthenticated: true, message: "Biometric authentication successful." };
   } catch (error: any) {
-    if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
-      return { isAuthenticated: false, message: "System busy. Try again in 10s." };
+    const errorMsg = error.message || '';
+    if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
+      return { isAuthenticated: false, message: "Biometric quota exceeded. Please try again in 15 seconds." };
     }
-    return { isAuthenticated: false, message: "Verification system error." };
+    if (errorMsg.includes('503') || errorMsg.includes('UNAVAILABLE')) {
+      return { isAuthenticated: false, message: "Biometric service busy. Retrying in 5 seconds is recommended." };
+    }
+    return { isAuthenticated: false, message: "Identity verification error. Please ensure your camera is positioned correctly." };
   }
 }

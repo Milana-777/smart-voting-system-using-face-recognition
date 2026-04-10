@@ -5,7 +5,7 @@ import { Navbar } from "@/components/navbar";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { useVotingStore } from "@/lib/store";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { Users, Vote as VoteIcon, TrendingUp, ShieldCheck, Activity, Award, CheckCircle2, XCircle, Search } from "lucide-react";
+import { Users, Vote as VoteIcon, TrendingUp, ShieldCheck, Activity, Award, CheckCircle2, XCircle, Search, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
               <ShieldCheck className="text-accent" />
               Election Control Center
             </h1>
-            <p className="text-muted-foreground mt-1">Unified monitoring and auditing dashboard.</p>
+            <p className="text-muted-foreground mt-1">Unified monitoring and auditing dashboard for registered voters and ballots.</p>
           </div>
           <div className="bg-white border rounded-2xl px-6 py-3 shadow-sm flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export default function AdminDashboard() {
             title="Registered Voters" 
             value={totalRegistered} 
             icon={<Users className="text-blue-600" />} 
-            trend="Official Census Count" 
+            trend="Total Registered" 
             color="blue"
           />
           <StatCard 
@@ -86,10 +86,10 @@ export default function AdminDashboard() {
             color="purple"
           />
           <StatCard 
-            title="System Status" 
-            value="SECURE" 
-            icon={<Activity className="text-emerald-600" />} 
-            trend="Encrypted Operations" 
+            title="Registry Status" 
+            value="ACTIVE" 
+            icon={<Database className="text-emerald-600" />} 
+            trend="Biometric Enforced" 
             color="emerald"
           />
           <StatCard 
@@ -105,8 +105,8 @@ export default function AdminDashboard() {
           <div className="flex justify-between items-center">
             <TabsList className="bg-white border p-1 rounded-2xl h-14">
               <TabsTrigger value="results" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Live Results</TabsTrigger>
-              <TabsTrigger value="voters" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Voter Registry</TabsTrigger>
-              <TabsTrigger value="audit" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Audit Logs</TabsTrigger>
+              <TabsTrigger value="voters" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Voter Registry ({users.length})</TabsTrigger>
+              <TabsTrigger value="audit" className="rounded-xl px-8 data-[state=active]:bg-primary data-[state=active]:text-white">Audit Logs ({votes.length})</TabsTrigger>
             </TabsList>
           </div>
 
@@ -151,8 +151,8 @@ export default function AdminDashboard() {
 
               <Card className="rounded-[2rem] border-none shadow-xl shadow-slate-200/50 bg-white overflow-hidden">
                 <CardHeader>
-                  <CardTitle className="text-2xl font-bold">Recent Activity</CardTitle>
-                  <CardDescription>Live election updates</CardDescription>
+                  <CardTitle className="text-2xl font-bold">Registration Activity</CardTitle>
+                  <CardDescription>Most recent voter enrollments</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="divide-y divide-slate-50">
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
                 <div>
                   <CardTitle className="text-2xl font-bold">Official Voter Registry</CardTitle>
-                  <CardDescription>Manage and audit registered biometric identities</CardDescription>
+                  <CardDescription>Complete list of all biometric-verified citizens</CardDescription>
                 </div>
                 <div className="relative w-full md:w-80">
                   <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -208,9 +208,9 @@ export default function AdminDashboard() {
                   <TableRow className="border-slate-100 hover:bg-transparent">
                     <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Name</TableHead>
                     <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Aadhaar ID</TableHead>
-                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Contact</TableHead>
+                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Mobile</TableHead>
                     <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Biometrics</TableHead>
-                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Status</TableHead>
+                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Vote Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -244,6 +244,11 @@ export default function AdminDashboard() {
                       </TableCell>
                     </TableRow>
                   ))}
+                  {filteredUsers.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-12 text-slate-400 italic">No registered voters found matching search.</TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </Card>
@@ -251,21 +256,21 @@ export default function AdminDashboard() {
 
           <TabsContent value="audit">
             <Card className="rounded-[2.5rem] border-none shadow-xl shadow-slate-200/50 bg-white p-8">
-              <CardTitle className="text-2xl font-bold mb-8">Anonymized Voting Ledger</CardTitle>
+              <CardTitle className="text-2xl font-bold mb-8">Secure Audit Ledger</CardTitle>
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Ballot Hash</TableHead>
                     <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Timestamp</TableHead>
-                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Selection</TableHead>
-                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Verification</TableHead>
+                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Party Selection</TableHead>
+                    <TableHead className="font-bold text-slate-500 uppercase tracking-widest text-[10px]">Integrity Check</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {votes.map((vote) => (
                     <TableRow key={vote.id}>
                       <TableCell className="font-mono text-xs text-slate-400">BALLOT_{vote.id.toUpperCase()}</TableCell>
-                      <TableCell className="text-slate-500 text-xs">Recorded Session</TableCell>
+                      <TableCell className="text-slate-500 text-xs">{new Date(vote.timestamp).toLocaleString()}</TableCell>
                       <TableCell className="font-bold text-primary">{vote.party}</TableCell>
                       <TableCell>
                         <span className="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-bold">VERIFIED</span>
@@ -274,7 +279,7 @@ export default function AdminDashboard() {
                   ))}
                   {votes.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center py-12 text-slate-400 italic">No votes have been cast yet.</TableCell>
+                      <TableCell colSpan={4} className="text-center py-12 text-slate-400 italic">No ballots have been submitted to the ledger yet.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
