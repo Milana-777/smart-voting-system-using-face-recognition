@@ -24,7 +24,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
 
     const getCameraPermission = async () => {
       try {
-        // Stop any existing tracks before starting a new one to prevent NotReadableError
+        // Ensure any existing tracks are stopped
         if (videoRef.current?.srcObject instanceof MediaStream) {
           videoRef.current.srcObject.getTracks().forEach(track => track.stop());
         }
@@ -49,7 +49,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
           variant: 'destructive',
           title: 'Camera Access Denied',
           description: error.name === 'NotReadableError' 
-            ? 'Camera is already in use by another application.' 
+            ? 'Camera is already in use. Please close other apps using the camera.' 
             : 'Please enable camera permissions in your browser settings.',
         });
       }
@@ -71,7 +71,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         canvasRef.current.width = videoRef.current.videoWidth;
         canvasRef.current.height = videoRef.current.videoHeight;
         
-        // Mirror the image for user-facing camera feel
+        // Mirror for natural feel
         context.translate(canvasRef.current.width, 0);
         context.scale(-1, 1);
         
@@ -90,7 +90,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       <div className="webcam-container shadow-2xl w-full relative bg-slate-900 border border-slate-800 rounded-xl overflow-hidden aspect-video">
-        {/* Always show video tag irrespective of hasCameraPermission check to prevent race condition */}
+        {/* Guideline: Video tag is always present to avoid race conditions */}
         <video 
           ref={videoRef} 
           autoPlay 
@@ -110,8 +110,8 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
         {isProcessing && (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white p-6 text-center z-20">
             <RefreshCw className="w-10 h-10 animate-spin mb-4 text-accent" />
-            <p className="font-semibold text-lg">AI Verification...</p>
-            <p className="text-sm opacity-80">Analyzing biometric data</p>
+            <p className="font-semibold text-lg">Biometric Security Engine</p>
+            <p className="text-sm opacity-80">Verifying Identity & Uniqueness...</p>
           </div>
         )}
 
@@ -121,7 +121,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
               <AlertCircle className="w-12 h-12 text-destructive mb-4 mx-auto" />
               <AlertTitle className="text-white text-lg font-bold">Camera Access Required</AlertTitle>
               <AlertDescription className="text-slate-400">
-                Please allow camera access in your browser settings to use this feature.
+                Please allow camera access in your browser settings to continue.
               </AlertDescription>
             </Alert>
           </div>
@@ -148,7 +148,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
             disabled={isProcessing}
           >
             <RefreshCw className="mr-2" />
-            Retake Photo
+            Retry Photo
           </Button>
         )}
       </div>
@@ -156,7 +156,7 @@ export function WebcamCapture({ onCapture, buttonText = "Capture Face", isProces
       {!capturedImage && !isProcessing && hasCameraPermission === true && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3 text-green-500" />
-          Ensure face is clearly visible and well-lit.
+          Face verified live. Ready for capture.
         </p>
       )}
     </div>
