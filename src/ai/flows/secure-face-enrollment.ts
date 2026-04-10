@@ -15,9 +15,9 @@ const SecureFaceEnrollmentInputSchema = z.object({
 export type SecureFaceEnrollmentInput = z.infer<typeof SecureFaceEnrollmentInputSchema>;
 
 const SecureFaceEnrollmentOutputSchema = z.object({
-  isLive: z.boolean(),
-  isDuplicate: z.boolean(),
-  faceEncodingDescription: z.string().optional(),
+  isLive: z.boolean().describe("Whether the person is live."),
+  isDuplicate: z.boolean().describe("Whether this face matches another person."),
+  faceEncodingDescription: z.string().optional().describe("Unique textual signature of the face."),
   enrollmentStatus: z.enum(['success', 'failure']),
   message: z.string(),
 });
@@ -53,11 +53,11 @@ export async function secureFaceEnrollment(
     }
     
     if (output.isDuplicate) {
-      return { ...output, enrollmentStatus: 'failure', message: 'Biometric uniqueness violation. Face already registered.' };
+      return { ...output, enrollmentStatus: 'failure', message: 'Biometric uniqueness violation. This face is already registered under another ID.' };
     }
 
     if (!output.isLive) {
-      return { ...output, enrollmentStatus: 'failure', message: 'Liveness detection failed.' };
+      return { ...output, enrollmentStatus: 'failure', message: 'Liveness detection failed. Please look directly at the camera.' };
     }
 
     return {
@@ -68,8 +68,8 @@ export async function secureFaceEnrollment(
   } catch (error: any) {
     const errorMsg = error.message || '';
     if (errorMsg.includes('429') || errorMsg.includes('RESOURCE_EXHAUSTED')) {
-      return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "System busy. Retry in 15s." };
+      return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "System capacity exceeded. Please retry in 10 seconds." };
     }
-    return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "Verification error. Please try again." };
+    return { isLive: false, isDuplicate: false, enrollmentStatus: 'failure', message: "Verification error. Please ensure your face is well-lit." };
   }
 }
